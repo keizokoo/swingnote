@@ -387,7 +387,8 @@ input[type=range]{width:100%;height:36px}
 </script>
 <script>
 'use strict';
-const APP_BUILD = '2026-12-06-e (새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const SERVER_EXPECT = '2026-12-06c'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
+const APP_BUILD = '2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -1132,7 +1133,12 @@ function saveSrv(){
 async function testSrv(){
   saveSrvQuiet(); if (!serverOn()) return toast('서버 주소를 먼저 넣어 주세요.');
   $('st-srv-msg').textContent = '확인 중…';
-  try { const j = await callServer('ping', {}, 20000); $('st-srv-msg').textContent = `✅ 연결됨 · 서버 ${j.version} · 모델 ${j.model} · Gemini 키 ${j.hasKey ? '있음' : '없음(스크립트 속성 확인)'}`; }
+  try {
+    const j = await callServer('ping', {}, 20000);
+    // 서버 버전이 앱이 기대하는 것보다 옛것이면: 배포기 자동 반영(병합 후 5분)이 아직이거나 실패한 것
+    const ver = String(j.version || '?'), fresh = ver >= SERVER_EXPECT;
+    $('st-srv-msg').textContent = `✅ 연결됨 · 서버 ${ver} ${fresh ? '(최신)' : `⚠ 옛 버전 — 최신은 ${SERVER_EXPECT}. 5분 뒤 다시 확인해도 그대로면 자동 반영이 안 된 것`} · 모델 ${j.model} · Gemini 키 ${j.hasKey ? '있음' : '없음(스크립트 속성 확인)'}`;
+  }
   catch (e) { $('st-srv-msg').textContent = '❌ ' + e.message; }
 }
 function saveSrvQuiet(){ const url = $('st-srv-url').value.trim(); if (url !== SRV.url || $('st-srv-token').value.trim() !== SRV.token) { SRV = { url, token: $('st-srv-token').value.trim() }; saveJ(K.srv, SRV); } }
