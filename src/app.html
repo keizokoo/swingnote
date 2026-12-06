@@ -180,6 +180,100 @@ input[type=range]{width:100%;height:36px}
 .switch{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid var(--border-soft)}
 .switch input{width:46px;height:26px;accent-color:var(--c-accent)}
 .demo-ribbon{background:var(--c-bonus-soft);color:var(--c-bonus);font-size:12px;padding:6px 10px;border-radius:10px;margin-bottom:10px}
+/* ===== 가이드 모드(오늘 연습 시작) — 2026-12-06-g. 모든 클래스는 gd- 로 시작(기존 화면과 안 섞임) ===== */
+.gd-start{background:var(--grad-1);border-radius:22px;padding:20px 18px;color:#fff;box-shadow:var(--shadow-glow);margin-bottom:12px}
+.gd-start h2{margin:0 0 4px;font-family:var(--font-display);font-size:21px}
+.gd-start p{margin:0 0 14px;font-size:13px;opacity:.92}
+.gd-start .gd-go{width:100%;min-height:60px;border:0;border-radius:999px;background:#fff;color:var(--violet-deep);font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.gd-start .gd-re{display:block;margin:10px auto 0;background:none;border:0;color:#fff;opacity:.85;font-size:12.5px;text-decoration:underline;cursor:pointer;min-height:32px}
+.gd-more{font-size:13px;color:var(--text-dim);margin:14px 4px 8px;font-weight:600}
+#gd{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+#gd .gd-head{display:flex;align-items:center;gap:8px;padding:10px 12px 6px;padding-top:calc(10px + env(safe-area-inset-top))}
+#gd .gd-x{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--panel);font-size:16px;cursor:pointer;flex:none}
+#gd .gd-title{flex:1;font-family:var(--font-display);font-weight:700;font-size:16px}
+#gd .gd-dots{display:flex;gap:6px;justify-content:center;padding:2px 0 8px}
+#gd .gd-dots i{width:9px;height:9px;border-radius:50%;background:var(--border);display:block}
+#gd .gd-dots i.done{background:var(--c-good)}
+#gd .gd-dots i.cur{background:var(--violet);width:24px;border-radius:9px}
+#gd .gd-dots i.skip{background:var(--text-faint)}
+#gd .gd-body{flex:1;overflow:auto;padding:4px 14px 16px;max-width:720px;width:100%;margin:0 auto}
+#gd .gd-foot{padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border-soft);max-width:720px;width:100%;margin:0 auto}
+#gd .gd-main{width:100%;min-height:58px;font-size:17px}
+#gd .gd-skip{display:block;margin:6px auto 0;background:none;border:0;color:var(--text-faint);font-size:13px;padding:6px 12px;min-height:36px;cursor:pointer}
+#gd .gd-q{font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:-.01em;margin:10px 2px 6px;line-height:1.35}
+#gd .gd-sub{font-size:13.5px;color:var(--text-dim);margin:0 2px 12px}
+#gd .gd-tipb{display:flex;gap:10px;align-items:center;background:var(--c-neutral-soft);border-radius:16px;padding:10px 12px;margin:6px 0 10px}
+#gd .gd-tipb .gd-ill{width:54px;height:54px;border-radius:14px;background:var(--panel);display:grid;place-items:center;font-size:28px;flex:none}
+#gd .gd-tipb .gd-tx{flex:1;font-size:13px;line-height:1.45}
+#gd .gd-tipb .gd-tx b{color:var(--c-neutral)}
+#gd .gd-tipb button{background:none;border:0;color:var(--text-dim);font-size:12px;cursor:pointer;align-self:flex-start;min-height:32px}
+#gd .gd-hero{display:grid;place-items:center;height:160px;border-radius:20px;background:var(--panel);border:1px dashed var(--border);font-size:58px;margin:8px 0 12px}
+#gd .gd-okl{list-style:none;padding:0;margin:0}
+#gd .gd-okl li{display:flex;gap:10px;align-items:center;padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:14px;margin-bottom:8px;font-size:14px}
+#gd .gd-okl li .gd-ic{width:28px;height:28px;border-radius:50%;background:var(--c-good-soft);color:var(--c-good);display:grid;place-items:center;font-weight:700;flex:none}
+#gd .gd-okl li .gd-ic.w{background:var(--c-bonus-soft);color:var(--c-bonus)}
+#gd .gd-okl li .gd-why{font-size:12px;color:var(--text-faint);display:block}
+#gd .gd-okl li .gd-chg{margin-left:auto;flex:none}
+#gd .gd-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gd .gd-two .btn{min-height:52px}
+#gd .gd-mini{display:flex;gap:6px;margin:8px 0}
+#gd .gd-mini span{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:10px;background:var(--panel-alt);color:var(--text-faint)}
+#gd .gd-mini span.on{background:var(--c-neutral-soft);color:var(--c-neutral);font-weight:700}
+#gd .gd-mini span.ok{background:var(--c-good-soft);color:var(--c-good)}
+#gd .gd-stg{position:relative}
+#gd .gd-mag{position:absolute;width:34%;aspect-ratio:1;bottom:10px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;background:#000}
+#gd .gd-ph6{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#gd .gd-ph6 div{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;text-align:center;font-size:11.5px;color:var(--text-dim)}
+#gd .gd-ph6 img{display:block;width:100%;aspect-ratio:640/720;object-fit:cover;background:#000}
+#gd .gd-vals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#gd .gd-vals>div{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
+#gd .gd-vals .k{font-size:12px;color:var(--text-dim)}
+#gd .gd-vals .v{font-family:var(--font-mono);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+#gd .gd-vals .v small{font-size:12px;color:var(--text-dim)}
+#gd .gd-vals input{width:100%;font-family:var(--font-mono);font-size:20px;background:var(--panel-alt);border:1px solid var(--violet);border-radius:8px;padding:6px 8px;min-height:44px}
+#gd .gd-spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--border);border-top-color:var(--violet);animation:gd-sp .9s linear infinite;margin:40px auto 14px}
+@keyframes gd-sp{to{transform:rotate(360deg)}}
+#gd .gd-lights{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+#gd .gd-light{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px 6px;text-align:center}
+#gd .gd-light .gd-dot{width:38px;height:38px;border-radius:50%;margin:0 auto 6px;box-shadow:0 0 18px currentColor;background:currentColor}
+#gd .gd-light .n{font-weight:700;font-size:14px}
+#gd .gd-light .s{font-size:11.5px;opacity:.85}
+#gd .gd-l-r{color:#FF5D6C}#gd .gd-l-y{color:#E8962A}#gd .gd-l-g{color:var(--c-good)}
+#gd .gd-l-n{color:var(--text-faint)}#gd .gd-l-n .gd-dot{background:var(--border);box-shadow:none}
+#gd .gd-one{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:16px 16px 16px 20px;position:relative;overflow:hidden}
+#gd .gd-one:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--grad-1)}
+#gd .gd-one .lbl{font-size:12px;color:var(--text-dim);font-weight:600}
+#gd .gd-one .key{font-family:var(--font-display);font-size:24px;font-weight:700;margin:4px 0 6px;color:var(--accent-strong-text)}
+#gd .gd-one .why{font-size:13.5px;color:var(--text-dim)}
+#gd .gd-aib{display:inline-flex;margin-top:10px}
+#gd details.gd-det summary{cursor:pointer;color:var(--accent-strong-text);font-weight:600;font-size:13.5px;padding:10px 2px;list-style:none}
+#gd .gd-ctr{text-align:center;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:18px 10px;margin:10px 0}
+#gd .gd-ctr .set{font-size:13px;color:var(--text-dim)}
+#gd .gd-ctr .num{font-family:var(--font-display);font-size:64px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+#gd .gd-ctr .num small{font-size:26px;color:var(--text-faint)}
+#gd .gd-ctr .tm{font-family:var(--font-mono);font-size:14px;color:var(--text-dim)}
+#gd .gd-ctr .key{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--accent-strong-text);margin:10px 0}
+#gd .gd-ctr.rest{border-color:var(--c-neutral)}#gd .gd-ctr.rest .num{color:var(--c-neutral)}
+#gd .gd-feels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#gd .gd-feels button{min-height:104px;border-radius:20px;border:1px solid var(--border);background:var(--panel);font-size:14px;font-weight:700;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#gd .gd-feels button b{font-size:38px;line-height:1}
+#gd .gd-feels button:active{transform:scale(.97);background:var(--panel-alt)}
+#gd .gd-step{display:flex;align-items:center;gap:8px;justify-content:center;margin:10px 0}
+#gd .gd-step b{font-family:var(--font-mono);font-size:22px;min-width:44px;text-align:center}
+#gd .gd-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#gd .gd-cmp>div{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:8px;text-align:center;font-size:12px;color:var(--text-dim)}
+#gd .gd-cmp img{width:100%;display:block;border-radius:10px;aspect-ratio:640/720;object-fit:cover;background:#000;margin-bottom:4px}
+#gd .gd-row{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:8px}
+#gd .gd-row .k{flex:1;font-size:13.5px}
+#gd .gd-row .a{font-family:var(--font-mono);font-size:15px}
+#gd .gd-d{font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+#gd .gd-d.good{background:var(--c-good-soft);color:var(--c-good)}#gd .gd-d.bad{background:var(--c-warn-soft);color:var(--c-warn)}#gd .gd-d.same{background:var(--panel-alt);color:var(--text-dim)}
+#gd .gd-stars{display:flex;justify-content:center;gap:6px;margin:6px 0}
+#gd .gd-stars button{font-size:36px;background:none;border:0;cursor:pointer;color:var(--border);line-height:1;padding:2px;min-width:48px;min-height:48px}
+#gd .gd-stars button.on{color:#FFB648}
+#gd .gd-saved{font-size:12.5px;color:var(--c-good);text-align:center;min-height:18px}
+#gd .gd-fade{animation:gd-fd .25s ease}
+@keyframes gd-fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -201,6 +295,8 @@ input[type=range]{width:100%;height:36px}
   <!-- ===== 1. 스윙 분석 탭 ===== -->
   <section class="tab on" id="tab-an">
     <div id="an-list-view">
+      <div id="gd-start"></div>
+      <div class="gd-more">자세히 보기 — 지난 기록 · 직접 분석</div>
       <div class="row" style="margin-bottom:8px">
         <div class="grow"><b>내 스윙 영상</b> <span class="faint" id="an-count"></span></div>
         <select id="an-filter-club" class="btn sm" aria-label="클럽 거르기"></select>
@@ -367,6 +463,16 @@ input[type=range]{width:100%;height:36px}
   </section>
 </main>
 
+<!-- ===== 가이드 모드 전체 화면(오늘 연습 시작) ===== -->
+<section id="gd" hidden>
+  <div class="gd-head"><button class="gd-x" id="gd-close" aria-label="가이드 닫기">✕</button><div class="gd-title" id="gd-title"></div><div style="width:44px"></div></div>
+  <div class="gd-dots" id="gd-dots"></div>
+  <div class="gd-body" id="gd-body"></div>
+  <div class="gd-foot" id="gd-foot"></div>
+  <input type="file" id="gd-file" accept="video/*,.mp4,.mov" multiple hidden>
+  <input type="file" id="gd-ball-file" accept="image/*" hidden>
+</section>
+
 <div id="actionbar"></div>
 <nav id="tabbar">
   <button data-tab="an" class="on"><b>🏌️</b>스윙 분석</button>
@@ -387,8 +493,8 @@ input[type=range]{width:100%;height:36px}
 </script>
 <script>
 'use strict';
-const SERVER_EXPECT = '2026-12-06c'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
+const APP_BUILD = '2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -578,6 +684,7 @@ async function onFilesChosen(files){
 async function renderAnalyze(){
   $('an-list-view').hidden = anView !== 'list'; $('an-detail-view').hidden = anView !== 'detail'; $('an-compare-view').hidden = anView !== 'compare';
   if (anView !== 'list') return;
+  gdHome(); // 가이드 시작 카드(2026-12-06-g)
   const fc = $('an-filter-club'); const cur = fc.value || '';
   fc.innerHTML = '<option value="">모든 클럽</option>' + CLUBS.map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
   const list = anLive().filter(r => !cur || r.club === cur).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
@@ -1185,6 +1292,496 @@ async function importJson(file){
   } catch (e) { toast('가져오기 실패: ' + e.message); }
 }
 
+/* ===== 가이드 모드(오늘 연습 시작) — 2026-12-06-g =====
+   다음 할 일을 한 화면에 하나씩: ①영상 넣기 ②분석 ③캐스팅 측정 ④결과 사진 ⑤진단 ⑥드릴 ⑦마지막 확인.
+   분석·2탭·숫자 읽기·AI는 기존 함수(analyze·startTap·readBall·runAi)를 그대로 부른다(새 계산 없음).
+   진행은 localStorage swn_guide_v1(오늘 날짜만). 드릴 기록은 처음 스윙 기록의 practice 칸(백업·동기화에 같이 들어감). */
+const GD_KEY = 'swn_guide_v1', GD_TIPKEY = 'swn_guide_tips_v1';
+const GD_STEPS = ['영상 넣기', '분석', '캐스팅 측정', '결과 사진', '진단', '드릴', '마지막 확인'];
+const GD_NUM = '①②③④⑤⑥⑦';
+const GD_TIPS = [
+  ['🎞️', '오늘 찍은 스윙 영상을 고르기만 하면 돼요. <b>앞에서·뒤에서</b> 찍은 2개면 알아서 한 스윙으로 묶어요.'],
+  ['⏳', '자세 6장면(준비~피니시)을 자동으로 찾아요. 헷갈릴 때만 <b>한 번</b> 물어봐요.'],
+  ['👆', '사진 위를 <b>두 번 탭</b>: 그립 끝 → 클럽 헤드. 손목 각이 얼마나 일찍 풀리는지(캐스팅) 재요.'],
+  ['📷', '연습장 화면의 결과를 찍은 사진을 넣으면 <b>숫자를 자동으로</b> 읽어요.'],
+  ['🚦', '신호등 3개와 <b>오늘의 한 가지</b>만 보면 돼요. 숫자는 [자세히]에.'],
+  ['🎯', '공을 세트만큼 모아 두고 치세요. 폰은 <b>세트 끝에 한 번</b>(느낌)만 누르면 돼요.'],
+  ['🏁', '마지막 스윙을 넣으면 <b>처음과 비교</b>해 드려요. 별점만 누르면 메모 저장 끝.']
+];
+// 거리만 나쁠 때 쓰는 가이드 전용 드릴(드릴 카드 5종·AI 증상 목록은 그대로 둠)
+const GD_DIST = { name: '거리', icon: '📏', tip: '끝까지 피니시', drill: '피니시 3초 멈춤: 피니시 자세에서 3초 버티기. 균형이 무너지면 그 공은 다시', reps: 8, rest: 45 };
+const GD_FEEL = [['bad', '😣', '별로'], ['ok', '🙂', '보통'], ['good', '😀', '좋음']];
+const GD_LOWCONF = 0.6; // 자동 추출 신뢰가 이보다 낮으면 톱·임팩트를 한 번 물어봄
+let GD = null, gdTimers = [], gdWake = false, gdPending = null;
+
+const gdToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function gdLoad(){ const g = loadJ(GD_KEY, null); return g && g.date === gdToday() ? g : null; }
+function gdSave(){ if (GD) saveJ(GD_KEY, GD); }
+function gdFresh(){ return { date: gdToday(), step: 1, sub: '', done: [], skip: [], first: { ids: [] }, last: { ids: [] }, dr: null, star: 0, finished: false }; }
+const gdRecs = w => ((GD && GD[w] && GD[w].ids) || []).map(getRec).filter(r => r && !r.del);
+const gdFO = w => gdRecs(w).find(r => r.view === 'FO') || null;
+const gdMainRec = w => gdFO(w) || gdRecs(w)[0] || null; // 볼 데이터·AI·진단은 앞에서 찍은 영상 기준(뒤쪽 값은 judgeMetrics가 짝에서 가져옴)
+function gdAfter(ms, fn){ gdTimers.push(setTimeout(fn, ms)); }
+function gdEvery(ms, fn){ gdTimers.push(setInterval(fn, ms)); }
+function gdStop(){ gdTimers.forEach(t => { clearTimeout(t); clearInterval(t); }); gdTimers = []; }
+function gdWakeOn(){ if (!gdWake) { gdWake = true; Wake.on(); } }
+function gdWakeOff(){ if (gdWake) { gdWake = false; Wake.off(); } }
+
+/* 기존 분석 화면의 캔버스(#stage)를 가이드 안으로 잠시 옮겨 그대로 쓴다(2탭·프레임 이동 로직 재사용). 닫을 때 제자리로 */
+const GdStage = { home: null, next: null,
+  take(box){ const s = $('stage'); if (!this.home) { this.home = s.parentNode; this.next = s.nextSibling; } box.prepend(s); },
+  back(){ const s = $('stage'); if (this.home && s.parentNode !== this.home) this.home.insertBefore(s, this.next); }
+};
+
+/* ---------- 스윙 분석 탭 맨 위 시작 카드 ---------- */
+function gdHome(){
+  const box = $('gd-start'); if (!box) return;
+  const g = gdLoad(), going = g && !g.finished;
+  box.innerHTML = going
+    ? `<div class="gd-start"><h2>하던 연습이 있어요</h2><p>${g.step}/7 · ${GD_STEPS[g.step - 1]}부터 이어서 해요</p><button class="gd-go" id="gd-go">▶ 이어서 하기(${GD_NUM[g.step - 1]} ${GD_STEPS[g.step - 1]})</button><button class="gd-re" id="gd-re">처음부터 다시</button></div>`
+    : `<div class="gd-start"><h2>${g && g.finished ? '오늘 한 번 더 할까요?' : '오늘 연습, 버튼만 누르세요'}</h2><p>영상 → 분석 → 진단 → 드릴 → 전후 비교까지 차례로 안내해요</p><button class="gd-go" id="gd-go">▶ 오늘 연습 시작</button></div>`
+      + (g && g.finished && g.sum ? `<div class="card"><h3>✅ 오늘 연습 끝 <span class="r">${esc(g.sum.club || '')}</span></h3><div class="hint">${esc(g.sum.text)}</div></div>` : '');
+  $('gd-go').onclick = () => gdOpen(going ? g : gdFresh());
+  if ($('gd-re')) $('gd-re').onclick = () => gdOpen(gdFresh());
+}
+
+/* ---------- 틀 ---------- */
+function gdOpen(g){
+  GD = g; // 껐다 켠 경우 진행 중이던 작업은 그 단계 처음부터(분석 'an'은 이어서 다시 돌림)
+  if (['run', 'reading', 'coach'].includes(GD.sub)) GD.sub = ''; else if (GD.sub === 'reading7') GD.sub = 'photo';
+  $('gd').hidden = false; document.body.style.overflow = 'hidden'; gdSave(); gdRender();
+}
+function gdClose(){
+  gdStop(); gdWakeOff(); GdStage.back(); Det.tap = null; gdSave();
+  $('gd').hidden = true; document.body.style.overflow = '';
+  anView = 'list'; if (curTab === 'an') { renderAnalyze(); renderActionBar(); }
+}
+function gdMarkTip(){ if (!GD) return; const s = loadJ(GD_TIPKEY, {}); if (!s[GD.step]) { s[GD.step] = 1; saveJ(GD_TIPKEY, s); } }
+function gdGo(step){ gdStop(); gdMarkTip(); if (!GD.done.includes(GD.step) && !GD.skip.includes(GD.step)) GD.done.push(GD.step); GD.step = step; GD.sub = ''; gdSave(); gdRender(); }
+function gdSkip(){ gdStop(); gdMarkTip(); if (!GD.skip.includes(GD.step)) GD.skip.push(GD.step); if (GD.step >= 7) return gdFinish(); GD.step++; GD.sub = ''; gdSave(); gdRender(); }
+function gdSub(s){ GD.sub = s; gdSave(); gdRender(); }
+/** 화면 하나: 위 진행 점, 가운데 내용, 아래 엄지 영역에 큰 버튼 1개 + 작은 건너뛰기 */
+function gdScreen(body, foot){
+  GdStage.back(); foot = foot || {};
+  $('gd-title').textContent = GD_NUM[GD.step - 1] + ' ' + GD_STEPS[GD.step - 1];
+  $('gd-dots').innerHTML = GD_STEPS.map((_, i) => `<i class="${i + 1 === GD.step ? 'cur' : GD.skip.includes(i + 1) ? 'skip' : GD.done.includes(i + 1) ? 'done' : ''}"></i>`).join('');
+  const seen = loadJ(GD_TIPKEY, {}), t = GD_TIPS[GD.step - 1];
+  $('gd-body').innerHTML = (seen[GD.step] ? '' : `<div class="gd-tipb" id="gd-tipb"><div class="gd-ill">${t[0]}</div><div class="gd-tx">${t[1]}</div><button id="gd-tip-x">알겠어요 ✕</button></div>`) + `<div class="gd-fade">${body}</div>`;
+  $('gd-body').scrollTop = 0;
+  if ($('gd-tip-x')) $('gd-tip-x').onclick = () => { gdMarkTip(); $('gd-tipb').remove(); };
+  $('gd-foot').innerHTML = (foot.extra || '') + (foot.label ? `<button class="btn primary gd-main" id="gd-main" ${foot.disabled ? 'disabled' : ''}>${foot.label}</button>` : '') + (foot.skip === false ? '' : `<button class="gd-skip" id="gd-skip">${foot.skipLabel || '건너뛰기'}</button>`);
+  if ($('gd-main') && foot.on) $('gd-main').onclick = foot.on;
+  if ($('gd-skip')) $('gd-skip').onclick = foot.onSkip || gdSkip;
+}
+function gdRender(){
+  if (!GD || $('gd').hidden) return;
+  if (GD.step > 7) return gdFinish();
+  Promise.resolve().then(() => [gd1, gd2, gd3, gd4, gd5, gd6, gd7][GD.step - 1]()).catch(e => {
+    console.error(e); gdScreen(`<p class="gd-q">이 단계에서 문제가 생겼어요</p><p class="gd-sub">${esc(e && e.message || e)}</p>`, { label: '다음 단계로', on: () => gdSkip() });
+  });
+}
+async function gdDetail(rec){ if (Det.rec !== rec) await openDetail(rec.id); }
+
+/* ---------- ① 영상 넣기 (①과 ⑦ 공용) ---------- */
+function gdPick(which){ gdPending = which; $('gd-file').click(); }
+async function gdImport(files, which){
+  files = Array.from(files || []).filter(f => /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!files.length) return toast('영상 파일을 골라 주세요.');
+  if (files.length > 2) { toast('한 번에 2개(앞에서·뒤에서)까지예요. 처음 2개만 넣었어요.'); files = files.slice(0, 2); }
+  const p = files.map(f => GC.parseName(f.name) || {});
+  const fromName = p[0].source || (/GDR/i.test(files[0].name) ? 'GDR' : '');
+  const src = fromName || CFG.lastSrc || 'QED', club = CFG.club || '7I', def = (CFG.sources[src] || {}).view || 'DTL', opp = def === 'DTL' ? 'FO' : 'DTL';
+  let pair = false, ask = false;
+  if (files.length === 2) {
+    const dt = Math.abs(files[0].lastModified - files[1].lastModified);
+    if (p[0].stamp && p[0].stamp === p[1].stamp) pair = true;                       // QED: 파일 이름 시각이 같음
+    else if (!p[0].stamp && !p[1].stamp && dt < 120000) pair = true;               // 이름에 시각 없음(GDR): 찍힌 시각 2분 안
+    else if (!(p[0].stamp && p[1].stamp) && dt < 600000) { pair = true; ask = true; } // 애매함(2~10분 차이 등) → 한 번 묻기
+  }
+  const pairStamp = pair ? (p[0].stamp && p[0].stamp === p[1].stamp ? p[0].stamp : 'pair-' + uid('p')) : '';
+  const ids = [];
+  for (const [i, f] of files.entries()) {
+    const rec = { id: uid('sw'), name: f.name, source: src, club, view: pair && i === 1 ? opp : def, stamp: pair ? pairStamp : (p[i].stamp || ''), date: p[i].date || gdToday(), time: p[i].time || new Date(f.lastModified || Date.now()).toTimeString().slice(0, 5), fps: (CFG.sources[src] || {}).fps || 30, size: f.size, phases: null, auto: null, metrics: {}, ball: {}, ai: null, best: false, status: 'new', hasVideo: true, u: nowIso(), guide: GD.date };
+    try { await IDB.put('videos', rec.id, f); } catch (e) { toast('영상 저장 실패: ' + e.message); continue; }
+    AN.items.push(rec); ids.push(rec.id);
+  }
+  if (!ids.length) return;
+  saveAN(); setCfg('lastSrc', src);
+  GD[which] = { ids, srcAuto: !!fromName, pairWhy: pair ? (ask ? 'ask' : p[0].stamp ? 'name' : 'time') : '', times: files.map(f => f.lastModified) };
+  gdSub(ask ? 'ask' : which === 'first' ? 'ok' : 'an');
+}
+function gdAskScreen(which){
+  const rs = gdRecs(which), t = GD[which].times || [];
+  const tm = x => x ? new Date(x).toTimeString().slice(0, 8) : '—';
+  gdScreen(`<p class="gd-q">이 2개는 같은 스윙인가요?</p><p class="gd-sub">찍힌 시각이 ${Math.round(Math.abs((t[0] || 0) - (t[1] || 0)) / 60000)}분 차이라 확실하지 않아요</p>
+    <ul class="gd-okl">${rs.map((r, i) => `<li><span class="gd-ic">${i + 1}</span><div>${esc(r.name.slice(0, 32))}<span class="gd-why">찍힌 시각 ${tm(t[i])}</span></div></li>`).join('')}</ul>`,
+  { extra: '<div class="gd-two" style="margin-bottom:8px"><button class="btn" id="gd-no">아니요, 따로</button><button class="btn primary" id="gd-yes">네, 같은 스윙</button></div>', skip: false });
+  const next = which === 'first' ? 'ok' : 'an';
+  $('gd-yes').onclick = () => { GD[which].pairWhy = 'you'; gdSub(next); };
+  $('gd-no').onclick = () => { const v = (CFG.sources[rs[0].source] || {}).view || 'DTL'; rs.forEach(r => { r.stamp = (GC.parseName(r.name) || {}).stamp || ''; r.view = v; r.u = nowIso(); }); saveAN(); GD[which].pairWhy = ''; gdSub(next); };
+}
+function gd1(){
+  if (GD.sub === 'ask') return gdAskScreen('first');
+  const rs = gdRecs('first');
+  if (!GD.sub || !rs.length) return gdScreen('<p class="gd-q">오늘 찍은 스윙 영상을<br>골라 주세요</p><p class="gd-sub">앞에서·뒤에서 찍은 2개를 같이 골라도 돼요</p><div class="gd-hero">🎞️</div>', { label: '🎞️ 영상 넣기', on: () => gdPick('first'), skip: false });
+  const r0 = rs[0], fo = gdFO('first'), why = { name: '파일 이름 시각이 같아요', time: '찍힌 시각이 2분 안이에요', you: '같은 스윙이라고 하셨어요' }[GD.first.pairWhy];
+  gdScreen(`<p class="gd-q">영상 ${rs.length}개를 넣었어요</p><p class="gd-sub">알아서 정한 것들이에요. 틀린 것만 눌러서 바꾸세요</p>
+    <ul class="gd-okl">
+      <li><span class="gd-ic">✓</span><div>연습장: <b>${esc(r0.source)}</b><span class="gd-why">${GD.first.srcAuto ? '파일 이름으로 알았어요' : '지난번 연습장으로 정했어요'}</span></div><button class="chip gd-chg" id="gd-c-src">바꾸기</button></li>
+      <li><span class="gd-ic">✓</span><div>클럽: <b>${esc(r0.club)}</b><span class="gd-why">기본 클럽이에요</span></div><button class="chip gd-chg" id="gd-c-club">바꾸기</button></li>
+      ${rs.length > 1 && why ? `<li><span class="gd-ic">✓</span><div><b>${rs.map(r => r.view === 'FO' ? '앞에서' : '뒤에서').join(' + ')}</b> = 같은 스윙<span class="gd-why">${why}</span></div><button class="chip gd-chg" id="gd-c-view">앞/뒤 바꾸기</button></li>`
+        : rs.map((r, i) => `<li><span class="gd-ic">✓</span><div><b>${r.view === 'FO' ? '앞에서' : '뒤에서'}</b> 찍은 영상${rs.length > 1 ? ' ' + (i + 1) : ''}<span class="gd-why">${esc(r.name.slice(0, 30))}</span></div><button class="chip gd-chg" data-gdv="${r.id}">${r.view === 'FO' ? '뒤에서였어요' : '앞에서였어요'}</button></li>`).join('')}
+      ${fo ? '' : '<li><span class="gd-ic w">!</span><div>앞에서 찍은 영상이 없어요<span class="gd-why">캐스팅 측정은 건너뛰어요</span></div></li>'}
+    </ul><div id="gd-pickrow"></div>`, { label: '분석 시작', on: () => gdGo(2), skip: false });
+  const setAll = (k, v) => { rs.forEach(r => { r[k] = v; if (k === 'source') r.fps = (CFG.sources[v] || {}).fps || 30; r.u = nowIso(); }); saveAN(); };
+  const chips = (list, cur, on) => { $('gd-pickrow').innerHTML = `<div class="row" style="margin-top:6px">${list.map(c => `<button class="chip ${c === cur ? 'on' : ''}" data-gdp="${esc(c)}">${esc(c)}</button>`).join('')}</div>`; $('gd-pickrow').onclick = e => { const b = e.target.closest('[data-gdp]'); if (b) { on(b.dataset.gdp); gd1(); } }; };
+  $('gd-c-src').onclick = () => chips(SOURCES, r0.source, v => { setAll('source', v); GD.first.srcAuto = false; setCfg('lastSrc', v); gdSave(); });
+  $('gd-c-club').onclick = () => chips(CLUBS, r0.club, v => setAll('club', v));
+  if ($('gd-c-view')) $('gd-c-view').onclick = () => { rs.forEach(r => { r.view = r.view === 'FO' ? 'DTL' : 'FO'; r.u = nowIso(); }); saveAN(); gd1(); };
+  document.querySelectorAll('[data-gdv]').forEach(b => b.onclick = () => { const r = getRec(b.dataset.gdv); r.view = r.view === 'FO' ? 'DTL' : 'FO'; r.u = nowIso(); saveAN(); gd1(); });
+}
+
+/* ---------- ② 분석: 기존 analyze()를 차례로 부르고 진행 막대만 가이드에 옮겨 보여 줌 ---------- */
+function gdAnalyzeScreen(which, title){
+  const rs = gdRecs(which), todo = rs.filter(r => r.status !== 'done' && r.hasVideo);
+  return new Promise(resolve => {
+    gdScreen(`<p class="gd-q">${title}</p><p class="gd-sub">자세 6장면을 찾는 중 · 화면은 켜 둘게요</p>${which === 'last' ? gdMini7() : '<div class="gd-hero" style="font-size:44px">🔍</div>'}
+      <div class="prog" style="height:12px"><i id="gd-pg"></i></div><div class="finfo"><span id="gd-pg-t">준비 중…</span><span id="gd-pg-r"></span></div><p class="hint" id="gd-pg-x"></p>`, { label: '분석 중…', disabled: true, skip: false });
+    if (!todo.length) return resolve(true);
+    const t0 = Date.now(); let k = 0;
+    gdEvery(400, () => {
+      if (!$('gd-pg')) return;
+      const w = parseFloat($('an-prog-bar').style.width) || 0, p = Math.min(0.99, (k + w / 100) / todo.length);
+      $('gd-pg').style.width = (p * 100).toFixed(0) + '%'; $('gd-pg-t').textContent = (p * 100).toFixed(0) + '% · 영상 ' + Math.min(k + 1, todo.length) + '/' + todo.length;
+      const el = (Date.now() - t0) / 1000; $('gd-pg-r').textContent = p > 0.05 ? '남은 시간 약 ' + Math.max(1, Math.round(el * (1 - p) / p)) + '초' : '남은 시간 계산 중';
+      const tx = $('an-prog-text').textContent; $('gd-pg-x').textContent = /모델|오류/.test(tx) ? tx : '';
+    });
+    (async () => {
+      gdWakeOn();
+      for (const r of todo) { await analyze(r); k++; }
+      gdStop(); gdWakeOff();
+      resolve(todo.every(r => getRec(r.id).status === 'done'));
+    })();
+  });
+}
+async function gd2(){
+  const rs = gdRecs('first');
+  if (!rs.length) { GD.step = 1; GD.sub = ''; return gdRender(); }
+  if (!GD.sub || GD.sub === 'run') {
+    GD.sub = 'run'; GD.anT0 = Date.now();
+    const ok = await gdAnalyzeScreen('first', '분석하고 있어요');
+    if (!$('gd').hidden && GD.step === 2) {
+      if (!ok) return gdSub('fail');
+      GD.anSec = Math.round((Date.now() - GD.anT0) / 1000);
+      const t = gdMainRec('first'); GD.confQ = !t.conf || t.conf < GD_LOWCONF ? ['top', 'impact'] : [];
+      return gdSub(GD.confQ.length ? 'conf' : 'ok');
+    }
+    return;
+  }
+  if (GD.sub === 'fail') return gdScreen(`<p class="gd-q">분석이 끝나지 않았어요</p><p class="gd-sub">${esc($('an-prog-text').textContent || '')}</p><p class="hint">처음 한 번은 인터넷이 연결된 곳에서 자세 인식 모델을 내려받아야 해요.</p>`, { label: '다시 시도', on: () => gdSub(''), skipLabel: '분석 없이 다음' });
+  if (GD.sub === 'conf') {
+    const r = gdMainRec('first'), k = (GD.confQ || [])[0];
+    if (!k || !r.phases) return gdSub('ok');
+    const nm = k === 'top' ? '톱' : '임팩트', step = Math.max(1, Math.round(r.fps / 30));
+    gdScreen(`<p class="gd-q">이 장면이 ${nm}인가요?</p><p class="gd-sub">${k === 'top' ? '톱 = 백스윙 맨 위, 클럽이 가장 높이 올라간 순간' : '임팩트 = 클럽이 공에 맞는 순간'}</p>
+      <div id="gd-stg" class="gd-stg"></div><div class="gd-two" style="margin-top:10px"><button class="btn" id="gd-fl">◀ 앞 장면</button><button class="btn" id="gd-fr">뒤 장면 ▶</button></div>`,
+    { label: '맞아요', on: async () => {
+      if (Det.frame !== r.phases[k]) { Det.phase = k; await setPhaseHere(); }
+      GD.confQ.shift(); gdSave(); gdRender();
+    }, skip: false });
+    await gdDetail(r); GdStage.take($('gd-stg')); Det.tap = null; Det.phase = k; await drawFrame(r.phases[k]);
+    $('gd-fl').onclick = () => drawFrame(Det.frame - step); $('gd-fr').onclick = () => drawFrame(Det.frame + step);
+    return;
+  }
+  const r = gdMainRec('first'), imgs = [];
+  for (const p of PHASES) { const b = await IDB.get('imgs', r.id + ':' + p.k).catch(() => null); imgs.push([p, b ? URL.createObjectURL(b) : '']); }
+  const word = { address: '준비', top: '톱', p5: '내려오는 중', p6: '내려오는 중간', impact: '임팩트', finish: '피니시' };
+  gdScreen(`<p class="gd-q">장면 6개를 찾았어요</p><p class="gd-sub">${GD.anSec ? '분석 ' + GD.anSec + '초 · ' : ''}틀린 장면은 나중에 [자세히 보기]에서 고쳐요</p>
+    <div class="gd-ph6">${imgs.map(([p, u]) => `<div>${u ? `<img src="${u}" alt="">` : '<img alt="">'}${word[p.k]}</div>`).join('')}</div>`, { label: '다음', on: () => gdGo(3), skip: false });
+}
+
+/* ---------- ③ 캐스팅 측정: 앞에서 찍은 영상의 톱 → 내려오는 중간(P6)을 2탭씩 ---------- */
+function gdTapBox(phase){
+  return `<div class="gd-mini" id="gd-tapmini"><span class="${phase === 'top' ? 'on' : 'ok'}">${phase === 'top' ? '1' : '✓'} 톱</span><span class="${phase === 'p6' ? 'on' : ''}">2 내려오는 중간</span></div>
+    <div id="gd-stg" class="gd-stg"><canvas class="gd-mag" id="gd-mag" width="200" height="200" hidden></canvas></div>
+    <div class="row" style="margin-top:8px;justify-content:space-between"><span class="hint">작게 보이면 돋보기로 확인하세요</span><button class="btn sm" id="gd-tap-re">↺ 다시</button></div>`;
+}
+async function gdTapStart(rec, onDone){
+  const m = rec.metrics || {}, phase = m.tap_top ? 'p6' : 'top';
+  GD.tapPhase = phase; GD.tapDone = onDone; GD.tapRec = rec.id; GD.tapWait = false;
+  await gdDetail(rec); GdStage.take($('gd-stg')); await startTap(phase);
+  $('gd-tap-re').onclick = () => { if (GD.tapWait) return; $('gd-mag').hidden = true; startTap(GD.tapPhase); };
+}
+// 기존 2탭 처리(onStageTap) 다음에 실행: 돋보기 그리기 + 두 점이 끝나면 다음 장면으로
+function gdStageClick(ev){
+  if (!GD || $('gd').hidden || !GD.tapDone || GD.tapWait || !$('gd-mag')) return;
+  const cv = $('stage-cv'), rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * cv.width, y = (ev.clientY - rc.top) / rc.height * cv.height;
+  setTimeout(() => {
+    const mg = $('gd-mag'); if (!mg) return;
+    const c = mg.getContext('2d'), s = 80; mg.hidden = false; mg.style.left = x > cv.width / 2 ? '10px' : ''; mg.style.right = x > cv.width / 2 ? '' : '10px';
+    c.fillStyle = '#000'; c.fillRect(0, 0, 200, 200); c.drawImage(cv, x - s / 2, y - s / 2, s, s, 0, 0, 200, 200);
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(100, 82); c.lineTo(100, 118); c.moveTo(82, 100); c.lineTo(118, 100); c.stroke();
+  }, 350);
+  const rec = getRec(GD.tapRec);
+  if (Det.tap || !rec || !(rec.metrics || {})['tap_' + GD.tapPhase]) return; // 아직 점이 남음
+  const done = GD.tapDone; GD.tapWait = true; // 두 점이 끝남 → 잠깐 보여 주고 다음으로(그 사이 탭은 무시)
+  if (GD.tapPhase === 'top') gdAfter(900, async () => { GD.tapPhase = 'p6'; gdSave(); if (!$('gd-stg')) return; $('gd-mag').hidden = true; $('gd-tapmini').innerHTML = '<span class="ok">✓ 톱</span><span class="on">2 내려오는 중간</span>'; await startTap('p6'); GD.tapWait = false; toast('내려오는 중간 장면으로 넘어왔어요'); });
+  else { GD.tapDone = null; gdAfter(900, done); }
+}
+function gdCastView(rec){
+  const m = rec.metrics || {}, cl = m.castLoss;
+  return `<div class="gd-vals"><div><div class="k">톱 팔-클럽 각</div><div class="v">${m.tap_top ? m.tap_top.deg.toFixed(0) + '°' : '—'}</div></div><div><div class="k">내려오는 중간</div><div class="v">${m.tap_p6 ? m.tap_p6.deg.toFixed(0) + '°' : '—'}</div></div></div>
+    <div class="gd-one"><div class="lbl">손목 각이 풀린 정도(캐스팅)</div><div class="key">${isNum(cl) ? cl.toFixed(0) + '°' : '—'} <span style="font-size:14px;color:var(--text-dim)">기준 15°</span></div><div class="why">${isNum(cl) ? (cl >= 15 ? '기준보다 일찍 풀렸어요. 진단에서 자세히 알려 드릴게요.' : '기준 안이에요. 좋아요!') : ''}</div></div>`;
+}
+async function gd3(){
+  const fo = gdFO('first');
+  if (!fo || fo.status !== 'done') return gdScreen(`<p class="gd-q">이번엔 캐스팅 측정을<br>건너뛰어요</p><p class="gd-sub">손목 각은 <b>앞에서</b> 찍은 영상에서만 정확하게 잴 수 있어요</p><div class="gd-hero">📱</div>
+    <div class="gd-tipb"><div class="gd-ill">💡</div><div class="gd-tx">다음엔 <b>앞에서 찍은 영상도 저장</b>해 주세요</div></div>`, { label: '다음', on: () => gdSkip(), skip: false });
+  const m = fo.metrics || {};
+  if (GD.sub === 'ok' && m.tap_top && m.tap_p6) {
+    gdScreen(`<p class="gd-q">캐스팅을 쟀어요</p>${gdCastView(fo)}`, { label: '다음', on: () => gdGo(4), extra: '<button class="btn ghost wide" id="gd-re3" style="min-height:44px">↺ 다시 재기</button>', skip: false });
+    $('gd-re3').onclick = () => { delete fo.metrics.tap_top; delete fo.metrics.tap_p6; computeMetrics(fo); touch(fo); gdSub(''); };
+    return;
+  }
+  gdScreen(`<p class="gd-q" style="margin-bottom:2px">앞에서 찍은 영상이에요</p>${gdTapBox(m.tap_top ? 'p6' : 'top')}`, {});
+  await gdTapStart(fo, () => gdSub('ok'));
+}
+
+/* ---------- ④ 결과 사진: 사진 넣기 → 숫자 읽기(기존 readBall) → 맞아요/고치기 ---------- */
+const GD_BALL = [['carry', '캐리', 'm'], ['total', '총거리', 'm'], ['speed', '볼 스피드', 'm/s'], ['sideSpin', '사이드스핀', 'rpm'], ['backSpin', '백스핀', 'rpm'], ['launch', '발사각', '°']];
+function gdBallVals(b, edit){
+  const L = edit ? GD_BALL : GD_BALL.filter(x => isNum(b[x[0]]));
+  return `<div class="gd-vals">${L.map(x => `<div><div class="k">${x[1]}</div>${edit ? `<input inputmode="decimal" data-gdb="${x[0]}" value="${isNum(b[x[0]]) ? b[x[0]] : ''}">` : `<div class="v">${b[x[0]]}<small> ${x[2]}${x[0] === 'sideSpin' ? (b.sideSpin >= 0 ? ' R' : ' L') : ''}</small></div>`}</div>`).join('')}</div>`;
+}
+async function gdReadPhoto(rec, which, file){
+  await IDB.put('ball', rec.id, file); rec.ballShot = true; touch(rec);
+  GD[which].ballErr = ''; gdSub(which === 'first' ? 'reading' : 'reading7');
+  await gdDetail(rec); await readBall();
+  const r = getRec(rec.id), n = GD_BALL.filter(x => isNum((r.ball || {})[x[0]])).length;
+  if (!n) GD[which].ballErr = $('ball-read-hint').textContent || '숫자를 찾지 못했어요';
+  if (!$('gd').hidden) gdSub(which === 'first' ? (n ? 'conf' : 'fail') : 'cmp');
+}
+function gdPhoto(which){ GD.photoFor = which; $('gd-ball-file').click(); }
+async function gd4(){
+  const rec = gdMainRec('first');
+  if (!rec) return gdSkip();
+  if (!serverOn()) return gdScreen(`<p class="gd-q">숫자 읽기는 건너뛰어요</p><p class="gd-sub">서버 연결이 아직 없어서 사진의 숫자를 읽을 수 없어요<br>(설정 → AI 서버를 연결하면 다음부터 자동으로 읽어요)</p><div class="gd-hero">🔌</div>`, { label: '다음', on: () => gdSkip(), skip: false });
+  if (GD.sub === 'reading') return gdScreen('<div class="gd-spin"></div><p class="gd-q" style="text-align:center">숫자 읽는 중…</p><p class="gd-sub" style="text-align:center">보통 10초 안팎이에요</p>', { label: '읽는 중…', disabled: true, skip: false });
+  const b = rec.ball || {};
+  if (GD.sub === 'edit') {
+    gdScreen(`<p class="gd-q">틀린 숫자만 고쳐 주세요</p><p class="gd-sub">모르는 칸은 비워 두세요</p>${gdBallVals(b, true)}`, { label: '저장', on: () => {
+      document.querySelectorAll('[data-gdb]').forEach(i => { const v = parseFloat(i.value); if (isNum(v)) b[i.dataset.gdb] = v; else delete b[i.dataset.gdb]; });
+      rec.ball = b; touch(rec); toast('숫자를 저장했어요'); gdGo(5); }, skip: false });
+    return;
+  }
+  if (GD.sub === 'fail') {
+    gdScreen(`<p class="gd-q">숫자를 못 읽었어요</p><p class="gd-sub">${esc(GD.first.ballErr || '')}</p>`, { extra: '<button class="btn wide" id="gd-hand" style="margin-bottom:8px">✏️ 직접 적기</button>', label: '📷 다른 사진 넣기', on: () => gdPhoto('first') });
+    $('gd-hand').onclick = () => gdSub('edit'); return;
+  }
+  if (GD.sub === 'conf') {
+    gdScreen(`<p class="gd-q">읽은 숫자가 맞나요?</p><p class="gd-sub">사진 속 숫자와 같은지 한 번만 봐 주세요</p>${gdBallVals(b)}`, { extra: '<button class="btn wide" id="gd-fix" style="margin-bottom:8px">✏️ 고치기</button>', label: '맞아요', on: () => gdGo(5), skip: false });
+    $('gd-fix').onclick = () => gdSub('edit'); return;
+  }
+  gdScreen('<p class="gd-q">연습장 화면 결과를<br>찍은 사진을 넣어 주세요</p><p class="gd-sub">캐리·스핀 같은 숫자를 자동으로 읽어요</p><div class="gd-hero">📷</div>', { label: '📷 사진 넣기', on: () => gdPhoto('first'), skipLabel: '사진 없음 · 건너뛰기' });
+}
+
+/* ---------- ⑤ 진단 한 장: 신호등 3개 + 오늘의 한 가지 ---------- */
+function gdAvgCarry(rec){
+  const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), mine = new Set([].concat(GD.first.ids || [], GD.last.ids || []));
+  const v = anLive().filter(x => x.club === rec.club && !mine.has(x.id) && x.date >= cut && isNum((x.ball || {}).carry)).map(x => x.ball.carry);
+  return { n: v.length, avg: v.length ? v.reduce((s, x) => s + x, 0) / v.length : null };
+}
+function gdDiag(rec){
+  const jm = judgeMetrics(rec), b = rec.ball || {}, cands = GC.judge(jm, b), L = [], sev = [];
+  const cl = jm.castLoss;
+  if (isNum(cl)) { L.push({ n: '캐스팅', c: cl >= 15 ? 'r' : cl >= 10 ? 'y' : 'g', s: cl.toFixed(0) + '° 풀림' }); } else L.push({ n: '캐스팅', c: 'n', s: '측정 안 함' });
+  const sp = b.sideSpin;
+  if (isNum(sp)) L.push({ n: '정타', c: Math.abs(sp) >= 800 ? 'r' : Math.abs(sp) >= 500 ? 'y' : 'g', s: '옆스핀 ' + Math.abs(sp).toFixed(0) + (sp >= 0 ? 'R' : 'L') }); else L.push({ n: '정타', c: 'n', s: '사진 없음' });
+  const av = gdAvgCarry(rec);
+  if (!isNum(b.carry)) L.push({ n: '거리', c: 'n', s: '사진 없음' });
+  else if (av.n < 3) L.push({ n: '거리', c: 'n', s: `캐리 ${b.carry}m · 비교 기록 ${av.n}개` });
+  else { const gap = b.carry - av.avg; L.push({ n: '거리', c: gap >= -3 ? 'g' : gap >= -10 ? 'y' : 'r', s: '캐리 ' + b.carry + 'm' }); if (gap < -3) sev.push({ id: 'dist', s: -gap / 10 * 0.8, why: `최근 30일 ${rec.club} 평균 캐리(${av.avg.toFixed(0)}m, ${av.n}개)보다 ${(-gap).toFixed(0)}m 짧아요` }); }
+  cands.forEach(x => sev.push({ id: x.id, s: 1 + x.score, why: x.why }));
+  let pick = sev.sort((a, c) => c.s - a.s)[0] || null, ai = 'none';
+  if (!CFG.ai) ai = 'off'; else if (!serverOn()) ai = 'nosrv';
+  else if (rec.ai && !rec.ai.mock) {
+    const cs = GC.consistency(rec.ai.res.symptom, cands); ai = cs.state;
+    if (cs.state !== 'hold' && DRILLS[rec.ai.res.symptom]) pick = { id: rec.ai.res.symptom, key: rec.ai.res.key, why: rec.ai.res.cause.filter(Boolean)[0] || (pick && pick.why) || '' };
+  }
+  if (pick && !pick.key) pick.key = pick.id === 'dist' ? GD_DIST.tip : DRILLS[pick.id].tip;
+  return { L, pick, ai, av, jm };
+}
+async function gd5(){
+  const rec = gdMainRec('first');
+  if (!rec || rec.status !== 'done') return gdScreen('<p class="gd-q">진단할 분석이 없어요</p><p class="gd-sub">② 분석이 끝나야 진단할 수 있어요</p>', { label: '마지막 확인으로', on: () => { GD.skip.push(5, 6); gdGo(7); }, skip: false });
+  if (!GD.sub || GD.sub === 'coach') {
+    if (CFG.ai && serverOn() && !(rec.ai && !rec.ai.mock && rec.ai.at >= GD.date)) {
+      GD.sub = 'coach';
+      gdScreen('<div class="gd-spin"></div><p class="gd-q" style="text-align:center">코치가 보고 있어요</p><p class="gd-sub" style="text-align:center">측정값 + 장면 6장으로 판단해요(20초 안팎)</p>', { label: '진단 중…', disabled: true, skip: false });
+      await gdDetail(rec); await runAi(false);
+      if ($('gd').hidden || GD.step !== 5) return;
+    }
+    return gdSub('ok');
+  }
+  const d = gdDiag(rec), p = d.pick, jm = d.jm, b = rec.ball || {}, fm = (gdFO('first') || {}).metrics || {};
+  GD.sym = p ? p.id : ''; GD.key = p ? p.key : ''; GD.why = p ? p.why : ''; gdSave();
+  const aiChip = { ok: '<span class="chip good gd-aib">🤖 AI 코치도 같은 판단이에요</span>', weak: '<span class="chip gd-aib">🤖 AI 의견은 참고만(측정 근거가 약해요)</span>', hold: '<span class="chip bonus gd-aib">⚠️ AI 판단 보류 — 측정값 기준으로 보여 드려요</span>', nosrv: '<span class="chip gd-aib">측정값 기준(AI 서버 미연결)</span>', off: '<span class="chip gd-aib">AI 꺼짐 — 측정값 기준</span>', none: '<span class="chip gd-aib">측정값 기준</span>' }[d.ai];
+  const row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`, f1 = (v, u, n) => isNum(v) ? v.toFixed(n == null ? 1 : n) + u : '—';
+  gdScreen(`<p class="gd-q">오늘의 진단</p>
+    <div class="gd-lights">${d.L.map(x => `<div class="gd-light gd-l-${x.c}"><div class="gd-dot"></div><div class="n">${x.n}</div><div class="s">${esc(x.s)}</div></div>`).join('')}</div>
+    <div class="gd-one"><div class="lbl">오늘의 한 가지</div><div class="key">“${esc(p ? p.key : '지금처럼 유지')}”</div><div class="why">${p ? '이유: ' + esc(p.why) : '뚜렷한 문제가 안 보여요 👏'}</div>${aiChip}</div>
+    <details class="gd-det"><summary>자세히 ▾</summary><div class="card" style="margin-top:4px"><table class="m">
+      ${row('톱 팔-클럽 각', f1((fm.tap_top || {}).deg, '°', 0))}${row('내려오는 중간 팔-클럽 각', f1((fm.tap_p6 || {}).deg, '°', 0))}${row('캐스팅(풀린 각)', f1(jm.castLoss, '°', 0))}
+      ${row('캐리', f1(b.carry, 'm'))}${row('최근 30일 평균 캐리', d.av.n ? d.av.avg.toFixed(0) + 'm (' + d.av.n + '개)' : '기록 없음')}${row('볼 스피드', f1(b.speed, 'm/s'))}${row('사이드스핀', f1(b.sideSpin, 'rpm', 0))}
+      ${row('머리 이동', f1(jm.headCm, 'cm'))}${row('머리 높이 변화', f1(jm.headDyCm, 'cm'))}</table>
+      ${rec.ai && !rec.ai.mock && d.ai !== 'hold' ? `<p class="hint" style="margin-top:8px">AI 설명: ${rec.ai.res.cause.filter(Boolean).map(esc).join(' ')}</p>` : ''}
+      <button class="btn sm" id="gd-open-det" style="margin-top:8px">분석 화면 자세히 보기</button></div></details>`,
+  { label: p ? '드릴 하기' : '마지막 확인으로', on: () => { if (p) gdGo(6); else { GD.skip.push(6); gdGo(7); } }, skip: false });
+  $('gd-open-det').onclick = () => { gdClose(); openDetail(rec.id); };
+}
+
+/* ---------- ⑥ 드릴: 공마다 누르지 않음. 세트 끝에 '느낌' 1탭 = 세트 기록, 쉬는 시간 → 다음 세트는 소리·진동으로 자동 ---------- */
+function gdCue(text, vib){
+  try { if (navigator.vibrate) navigator.vibrate(vib || [200, 100, 200]); } catch (e) { /* 진동 없음 */ }
+  if (CFG.gdVoice === false) return;
+  try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const ac = new AC(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.18); setTimeout(() => ac.close().catch(() => {}), 500); } } catch (e) { /* 소리 장치 없음 */ }
+  try { if (window.speechSynthesis && text) { const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch (e) { /* 음성 없음 */ }
+}
+function gdDrill(){
+  const id = GD.sym || 'casting', d = id === 'dist' ? GD_DIST : DRILLS[id] || DRILLS.casting, parts = d.drill.split(':');
+  return { icon: d.icon, name: parts[0], how: (parts[1] || '').trim(), tip: GD.key || d.tip, reps: d.reps, rest: d.rest };
+}
+const gdFmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function gd6(){
+  const k = gdDrill(), sets = Math.max(1, Math.min(10, +CFG.gdSets || 1)); // 세트 수: 기본 1, 바꾸면 설정에 저장(백업에도 들어감)
+  const dr = GD.dr || (GD.dr = { set: 1, mode: 'idle', t0: 0, start: 0, feels: [], balls: null });
+  const feelRow = dr.feels.length ? `<p class="hint" style="text-align:center">지난 세트 ${dr.feels.map(f => (GD_FEEL.find(x => x[0] === f) || [])[1]).join(' ')}</p>` : '';
+  const voice = `<button class="chip ${CFG.gdVoice === false ? '' : 'good'}" id="gd-voice">${CFG.gdVoice === false ? '🔇 소리 꺼짐(진동만)' : '🔊 소리 안내 켜짐'}</button>`;
+  let body, foot;
+  if (dr.mode === 'idle') {
+    body = `<p class="gd-q">${k.icon} ${esc(k.name)}</p>
+      <div class="card" style="margin-bottom:8px"><p style="margin:0 0 6px;font-size:14px">${esc(k.how)}</p><div class="row"><span class="chip on">세트당 공 ${k.reps}개</span><span class="chip">쉬기 ${k.rest}초</span></div></div>
+      <div class="gd-step"><span class="hint">세트 수</span><button class="btn sm" id="gd-s-dn">−</button><b id="gd-sets">${sets}</b><button class="btn sm" id="gd-s-up">＋</button></div>
+      <ul class="gd-okl"><li><span class="gd-ic">1</span><div>공 <b>${k.reps}개</b>를 따로 모아 두세요<span class="gd-why">공이 다 떨어지면 = 세트 끝. 하나씩 셀 필요 없어요</span></div></li>
+      <li><span class="gd-ic">2</span><div>폰은 가방·거치대 위에 두세요<span class="gd-why">화면은 켜 둘게요. 세트 끝에 <b>한 번만</b> 눌러요</span></div></li></ul>
+      <div class="row" style="justify-content:center">${voice}</div>`;
+    foot = { label: '▶ 1세트 시작', on: () => { dr.mode = 'run'; dr.t0 = dr.start = Date.now(); dr.sets = sets; gdSave(); gdWakeOn(); gdCue('1세트 시작. ' + k.tip, 80); gd6(); } };
+  } else if (dr.mode === 'run') {
+    body = `<div class="gd-ctr" style="padding:22px 10px"><div class="set">${dr.set} / ${dr.sets} 세트 · 공 ${k.reps}개</div><div class="key">“${esc(k.tip)}”</div><div class="tm" id="gd-el">세트 시간 0:00</div></div>${feelRow}
+      <p class="gd-sub" style="text-align:center;margin-top:14px">공을 다 치면 이번 세트 느낌을 눌러 주세요<br><span class="faint">누르면 세트가 기록되고 ${dr.set < dr.sets ? '쉬는 시간이 시작돼요' : '드릴이 끝나요'}</span></p>`;
+    foot = { extra: `<div class="gd-feels">${GD_FEEL.map(f => `<button data-gdf="${f[0]}"><b>${f[1]}</b>${f[2]}</button>`).join('')}</div>` };
+  } else if (dr.mode === 'rest') {
+    const left = Math.max(0, k.rest - Math.floor((Date.now() - dr.t0) / 1000));
+    body = `<div class="gd-ctr rest"><div class="set">${dr.set}세트 전 쉬는 시간</div><div class="num" id="gd-rest">${left}<small>초</small></div><div class="tm">공 ${k.reps}개 다시 모으기 · 끝나면 소리로 알려요</div></div>${feelRow}
+      <p class="hint" style="text-align:center">다음 세트는 <b>자동으로 시작</b>해요(누를 것 없음)</p><div class="row" style="justify-content:center">${voice}</div>`;
+    foot = { label: '바로 시작', on: () => { dr.mode = 'run'; dr.t0 = Date.now(); gdSave(); gdCue(dr.set + '세트 시작', 80); gd6(); } };
+  } else {
+    if (dr.balls == null) dr.balls = dr.feels.length * k.reps;
+    const min = Math.max(1, Math.round(((dr.end || Date.now()) - dr.start) / 60000)), good = dr.feels.filter(f => f === 'good').length;
+    body = `<p class="gd-q">👏 드릴 끝!</p>
+      <div class="gd-vals"><div><div class="k">세트</div><div class="v">${dr.feels.length}</div></div><div><div class="k">걸린 시간</div><div class="v">${min}<small> 분</small></div></div></div>
+      <div class="gd-row"><span class="k">친 공</span><button class="btn sm" id="gd-b-dn">−</button><span class="a" style="min-width:52px;text-align:center"><b id="gd-bn">${dr.balls}</b>개</span><button class="btn sm" id="gd-b-up">＋</button></div>
+      <div class="gd-row"><span class="k">세트별 느낌</span><span class="a">${dr.feels.map(f => (GD_FEEL.find(x => x[0] === f) || [])[1]).join(' ')}</span></div>
+      <p class="gd-saved">✓ 드릴 기록에 저장했어요${good ? ' · 좋음 ' + good + '세트' : ''}</p><p class="hint" style="text-align:center">공 개수가 다르면 ＋/−로만 고쳐 주세요</p>`;
+    foot = { label: '마지막 확인하러 가기', on: () => { gdWakeOff(); gdGo(7); }, skip: false };
+  }
+  if (dr.mode !== 'end') { foot.skipLabel = '드릴 건너뛰기'; foot.onSkip = () => { gdWakeOff(); gdSkip(); }; }
+  gdScreen(body, foot); gdStop();
+  if (dr.mode === 'end') gdPractice();
+  if ($('gd-voice')) $('gd-voice').onclick = () => { setCfg('gdVoice', CFG.gdVoice === false); gd6(); };
+  if ($('gd-s-dn')) { const ch = v => { setCfg('gdSets', Math.max(1, Math.min(10, sets + v))); gd6(); }; $('gd-s-dn').onclick = () => ch(-1); $('gd-s-up').onclick = () => ch(1); }
+  if ($('gd-b-dn')) { const ch = v => { dr.balls = Math.max(0, dr.balls + v); $('gd-bn').textContent = dr.balls; gdSave(); gdPractice(); }; $('gd-b-dn').onclick = () => ch(-1); $('gd-b-up').onclick = () => ch(1); }
+  document.querySelectorAll('[data-gdf]').forEach(b => b.onclick = () => {
+    dr.feels.push(b.dataset.gdf);
+    if (dr.set >= dr.sets) { dr.mode = 'end'; dr.end = Date.now(); gdWakeOff(); gdCue('드릴 끝. 수고하셨어요', [100, 60, 100, 60, 300]); }
+    else { dr.mode = 'rest'; dr.t0 = Date.now(); dr.set++; dr.warn = 0; if (navigator.vibrate) navigator.vibrate(40); }
+    gdSave(); gd6();
+  });
+  if (dr.mode === 'run') gdEvery(1000, () => { if ($('gd-el')) $('gd-el').textContent = '세트 시간 ' + gdFmt(Math.floor((Date.now() - dr.t0) / 1000)); });
+  if (dr.mode === 'rest') { gdWakeOn(); gdEvery(500, () => {
+    const l = Math.max(0, k.rest - Math.floor((Date.now() - dr.t0) / 1000));
+    if ($('gd-rest')) $('gd-rest').innerHTML = l + '<small>초</small>';
+    if (l === 10 && !dr.warn) { dr.warn = 1; gdCue('10초 남았어요', 60); }
+    if (l <= 0) { dr.mode = 'run'; dr.t0 = Date.now(); gdSave(); gdCue(dr.set + '세트 시작. ' + k.tip); gd6(); }
+  }); }
+}
+// 드릴·비교 결과를 처음 스윙 기록에 붙여 둠(기록이 백업·동기화에 같이 들어감)
+function gdPractice(){
+  const r = gdMainRec('first'); if (!r) return;
+  const dr = GD.dr || {}, c = GD.cmp || {};
+  r.practice = { date: GD.date, symptom: GD.sym || '', key: GD.key || '', sets: (dr.feels || []).length, balls: dr.balls == null ? null : dr.balls, feels: dr.feels || [], min: dr.end && dr.start ? Math.max(1, Math.round((dr.end - dr.start) / 60000)) : null, cmp: c, star: GD.star || 0, lastRef: (gdMainRec('last') || {}).id || '' };
+  touch(r);
+}
+
+/* ---------- ⑦ 마지막 확인: 마지막 스윙 → (분석 → 캐스팅 → 사진) 짧게 → 처음 vs 마지막 + 별점 ---------- */
+function gdMini7(){
+  const s = GD.sub, ord = ['', 'an', 'tap', 'photo', 'cmp'], i = Math.max(0, ord.indexOf(s === 'reading7' ? 'photo' : s === 'ask' ? '' : s));
+  return `<div class="gd-mini">${['영상', '분석', '캐스팅', '사진'].map((n, j) => `<span class="${j === i ? 'on' : j < i ? 'ok' : ''}">${n}</span>`).join('')}</div>`;
+}
+async function gdImg(rec, k){ if (!rec) return ''; const b = await IDB.get('imgs', rec.id + ':' + k).catch(() => null); return b ? URL.createObjectURL(b) : ''; }
+async function gd7(){
+  if (GD.sub === 'ask') return gdAskScreen('last');
+  if (!GD.sub || !gdRecs('last').length) return gdScreen(`<p class="gd-q">마지막 스윙을<br>넣어 주세요</p><p class="gd-sub">드릴 뒤 마지막 스윙으로 처음과 비교해요</p>${gdMini7()}<div class="gd-hero">🏁</div>`, { label: '🎞️ 영상 넣기', on: () => gdPick('last'), skipLabel: '오늘은 비교 안 함', onSkip: () => gdFinish() });
+  if (GD.sub === 'an') {
+    const ok = await gdAnalyzeScreen('last', '마지막 스윙 분석 중');
+    if ($('gd').hidden || GD.step !== 7) return;
+    if (!ok) toast('마지막 스윙 분석이 끝나지 않았어요');
+    return gdSub(ok && gdFO('last') ? 'tap' : serverOn() ? 'photo' : 'cmp');
+  }
+  if (GD.sub === 'tap') {
+    const fo = gdFO('last'); if (!fo) return gdSub(serverOn() ? 'photo' : 'cmp');
+    if ((fo.metrics || {}).tap_top && fo.metrics.tap_p6) return gdSub(serverOn() ? 'photo' : 'cmp');
+    gdScreen(`<p class="gd-q" style="margin-bottom:2px">같은 방법으로 한 번 더</p>${gdMini7()}${gdTapBox(fo.metrics.tap_top ? 'p6' : 'top')}`, { skipLabel: '캐스팅 비교 안 함', onSkip: () => gdSub(serverOn() ? 'photo' : 'cmp') });
+    return gdTapStart(fo, () => gdSub(serverOn() ? 'photo' : 'cmp'));
+  }
+  if (GD.sub === 'photo') return gdScreen(`<p class="gd-q">마지막 결과 사진도<br>넣을까요?</p><p class="gd-sub">캐리가 얼마나 달라졌는지 비교해요</p>${gdMini7()}<div class="gd-hero">📷</div>`, { label: '📷 사진 넣기', on: () => gdPhoto('last'), skipLabel: '사진 없이 비교', onSkip: () => gdSub('cmp') });
+  if (GD.sub === 'reading7') return gdScreen('<div class="gd-spin"></div><p class="gd-q" style="text-align:center">숫자 읽는 중…</p>', { label: '읽는 중…', disabled: true, skip: false });
+  // 처음 vs 마지막 한 장
+  const a = gdMainRec('first'), z = gdMainRec('last'), fa = gdFO('first'), fz = gdFO('last');
+  const c0 = fa && isNum(fa.metrics.castLoss) ? Math.round(fa.metrics.castLoss) : null, c1 = fz && isNum(fz.metrics.castLoss) ? Math.round(fz.metrics.castLoss) : null;
+  const k0 = a && isNum((a.ball || {}).carry) ? a.ball.carry : null, k1 = z && isNum((z.ball || {}).carry) ? z.ball.carry : null;
+  GD.cmp = { c0, c1, k0, k1 }; gdSave(); gdPractice();
+  const row = (name, x, y, u, lowGood) => {
+    if (x == null || y == null) return `<div class="gd-row"><span class="k">${name}</span><span class="gd-d same">비교 못 함</span></div>`;
+    const df = Math.round((y - x) * 10) / 10, good = lowGood ? df < 0 : df > 0;
+    return `<div class="gd-row"><span class="k">${name}</span><span class="a">${x}${u} → <b>${y}${u}</b></span><span class="gd-d ${df === 0 ? 'same' : good ? 'good' : 'bad'}">${df === 0 ? '같음' : (df > 0 ? '▲' : '▼') + Math.abs(df) + u + (good ? ' 좋아짐' : '')}</span></div>`;
+  };
+  const ia = await gdImg(fa || a, 'p6'), iz = await gdImg(fz || z, 'p6');
+  gdScreen(`<p class="gd-q">처음 vs 마지막</p>
+    <div class="gd-cmp"><div>${ia ? `<img src="${ia}" alt="">` : '<img alt="">'}처음 · 내려오는 중간</div><div>${iz ? `<img src="${iz}" alt="">` : '<img alt="">'}마지막 · 내려오는 중간</div></div>
+    ${row('캐스팅(풀린 각)', c0, c1, '°', true)}${row('캐리', k0, k1, 'm', false)}
+    <div class="card" style="text-align:center;margin-top:10px"><div style="font-weight:700">이 스윙 느낌은 어땠나요?</div>
+      <div class="gd-stars">${[1, 2, 3, 4, 5].map(n => `<button data-gds="${n}" class="${(GD.star || 0) >= n ? 'on' : ''}" aria-label="별 ${n}개">★</button>`).join('')}</div>
+      <div class="gd-saved">${GD.star ? `✓ 스윙 키 메모에 저장했어요 · ${esc(z ? z.club : '')} · “${esc(gdMemoKey())}” ★${GD.star}` : '<span class="hint">별을 누르면 스윙 키 메모에 바로 저장돼요</span>'}</div>
+      ${z ? `<button class="btn sm ${z.best ? '' : 'primary'}" id="gd-best" style="margin-top:8px">${z.best ? '⭐ 베스트로 지정됨' : '⭐ 베스트로'}</button>` : ''}</div>`,
+  { label: '끝내기', on: () => gdFinish(), skip: false });
+  document.querySelectorAll('[data-gds]').forEach(b => b.onclick = () => { GD.star = +b.dataset.gds; gdMemo(); gdSave(); gdPractice(); gd7(); toast('스윙 키 메모에 저장했어요'); });
+  if ($('gd-best')) $('gd-best').onclick = () => { z.best = !z.best; touch(z); gd7(); toast(z.best ? '⭐ 베스트 스윙으로 지정했어요' : '베스트 지정을 풀었어요'); };
+}
+const gdMemoKey = () => String(GD.key || (DRILLS[GD.sym] || {}).tip || '오늘 연습').slice(0, 15);
+// 별점 = 스윙 키 메모 자동 저장(같은 가이드에서 다시 누르면 같은 메모를 고침)
+function gdMemo(){
+  const z = gdMainRec('last') || gdMainRec('first'), c = GD.cmp || {}, m = {};
+  if (isNum(c.c1)) m.castLoss = c.c1;
+  const it = { id: GD.memoId || uid('ky'), club: z ? z.club : CFG.club, symptom: DRILLS[GD.sym] ? GD.sym : '', feel: gdMemoKey(), link: '', metrics: m, videoRef: z ? z.id : '', source: '연습', rating: GD.star, u: nowIso(), del: '' };
+  GD.memoId = it.id; const i = KY.items.findIndex(k => k.id === it.id); if (i >= 0) KY.items[i] = it; else KY.items.push(it); saveKY();
+}
+function gdFinish(){
+  if (!GD) return;
+  gdMarkTip(); if (!GD.done.includes(GD.step) && !GD.skip.includes(GD.step)) GD.done.push(GD.step);
+  const c = GD.cmp || {}, r = gdMainRec('first');
+  GD.finished = true;
+  GD.sum = { club: r ? r.club : '', text: [isNum(c.c0) && isNum(c.c1) ? `캐스팅 ${c.c0}° → ${c.c1}°` : '', isNum(c.k0) && isNum(c.k1) ? `캐리 ${c.k0}m → ${c.k1}m` : '', GD.dr && GD.dr.feels.length ? `드릴 ${GD.dr.feels.length}세트` : '', GD.star ? '★' + GD.star : ''].filter(Boolean).join(' · ') || '기록했어요' };
+  gdPractice(); gdSave(); gdClose(); toast('오늘 연습을 기록했어요 👏');
+}
+
+function gdBind(){
+  $('gd-close').onclick = gdClose;
+  $('gd-file').onchange = e => { const w = gdPending || 'first'; gdImport(e.target.files, w).catch(err => toast('불러오기 실패: ' + err.message)); e.target.value = ''; };
+  $('gd-ball-file').onchange = e => { const f = e.target.files[0], w = GD.photoFor || 'first', r = gdMainRec(w); e.target.value = ''; if (f && r) gdReadPhoto(r, w, f).catch(err => { toast('읽기 실패: ' + err.message); gdSub(w === 'first' ? 'fail' : 'cmp'); }); };
+  $('stage-cv').addEventListener('click', gdStageClick); // 기존 2탭 처리(bind에서 먼저 연결) 다음에 실행
+}
+
 /* ===== 이벤트 연결 ===== */
 function bind(){
   $('theme-btn').onclick = toggleTheme;
@@ -1248,7 +1845,7 @@ function bind(){
   $('st-import-file').onchange = e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; };
 }
 
-applyTheme(); bind(); ribbon(); renderInstall(); setTab('an');
+applyTheme(); bind(); gdBind(); ribbon(); renderInstall(); setTab('an');
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('error', e => console.error('[스윙노트]', e.message));
 </script>
