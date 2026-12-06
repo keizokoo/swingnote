@@ -394,7 +394,80 @@ const GC = (() => {
       if (a.every((p, j) => b[j] && Math.abs(p[0] - b[j][0]) < 1e-6 && Math.abs(p[1] - b[j][1]) < 1e-6)) same++; }
     if (pairs < 12) return 1; const r = same / pairs; return r < 0.5 ? 1 : Math.max(2, Math.round(1 / (1 - r)));
   }
-  return { LM, castNums, castReport, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  // ===== 2026-12-06-t 레슨 카드 양식(swn-lesson/v1) — Gemini가 유튜브를 보고 만든 JSON을 검사·정리 =====
+  // lessonText(txt): Gemini 답 전체(요약 + ```json 블록)를 붙여넣어도 JSON만 꺼냄.
+  // normLesson(j): 모양을 고정하고 errors(저장 막음)·warns(저장은 되지만 확인 필요)를 돌려줌. 화면 글은 앱에서 esc로 그림.
+  const LESSON_SYM = ['casting', 'slice', 'fat', 'top', 'shank', 'other'];
+  function lessonText(txt){
+    const s = String(txt || ''), m = /```(?:json)?\s*([\s\S]*?)```/i.exec(s);
+    let body = m ? m[1] : s; const a = body.indexOf('{'), b = body.lastIndexOf('}');
+    if (a < 0 || b <= a) return { error: 'JSON을 찾지 못했어요. Gemini 답에서 ```json 으로 시작하는 부분까지 같이 복사해 주세요.' };
+    body = body.slice(a, b + 1);
+    try { return { json: JSON.parse(body) }; } catch (e) {
+      try { return { json: JSON.parse(body.replace(/[“”]/g, '"').replace(/,\s*([}\]])/g, '$1')) }; } // 둥근 따옴표·끝 쉼표만 너그럽게
+      catch (e2) { return { error: 'JSON 모양이 깨졌어요(' + e.message + '). Gemini에 "JSON만 다시 출력해 줘"라고 해 주세요.' }; }
+    }
+  }
+  function ytId(v){
+    const s = String(v || '').trim(); if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+    const m = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(s); return m ? m[1] : '';
+  }
+  const tSec = t => { const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(t || '').trim()); if (!m) return null; return m[3] != null ? +m[1] * 3600 + +m[2] * 60 + +m[3] : +m[1] * 60 + +m[2]; };
+  function normLesson(j){
+    const errors = [], warns = [], clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 300);
+    const arr = v => Array.isArray(v) ? v : [];
+    if (!j || typeof j !== 'object') return { errors: ['JSON이 아니에요.'], warns, lesson: null };
+    if (j.error) return { errors: ['Gemini: ' + clean(j.error, 300)], warns, lesson: null };
+    if (j.schema !== 'swn-lesson/v1') errors.push(`양식 이름(schema)이 'swn-lesson/v1'이 아니에요(받은 값: ${clean(j.schema, 40) || '없음'}). 앱의 [Gemini 프롬프트 복사]로 다시 만들어 주세요.`);
+    const ls = j.lesson || {};
+    const videos = arr(j.videos).map((v, i) => {
+      const vid = ytId(v && (v.vid || v.url)), len = tSec(v && v.length);
+      if (!vid) { errors.push(`영상 ${i + 1}: 유튜브 주소(vid)를 못 읽었어요.`); return null; }
+      const chapters = arr(v.chapters).map(c => ({ t: clean(c && c.t, 8), label: clean(c && c.label, 60) })).filter(c => {
+        const s = tSec(c.t); if (s == null) { warns.push(`영상 ${i + 1} 구간 '${c.t}' 시각 모양이 이상해 뺐어요.`); return false; }
+        if (len != null && s > len) { warns.push(`영상 ${i + 1} 구간 ${c.t}가 영상 길이(${v.length})보다 뒤예요 — 뺐어요.`); return false; } return true; });
+      if (len == null) warns.push(`영상 ${i + 1}: 길이(length)가 없어 구간 시각을 검사하지 못했어요.`);
+      return { vid, title: clean(v.title, 120), kind: v.kind === 'shorts' ? 'shorts' : 'main', uploadDate: /^\d{4}-\d{2}-\d{2}$/.test(v.uploadDate || '') ? v.uploadDate : null, length: len == null ? '' : clean(v.length, 8), lenSec: len, chapters };
+    }).filter(Boolean);
+    if (!videos.length && !errors.some(e => e.startsWith('영상'))) errors.push('영상(videos)이 없어요.');
+    // 근거 시각: "V1 05:25" · "V1"(영상만) · "보충"(영상 밖) · ""(모름)
+    const src = (s, where) => { const t = clean(s, 20); if (!t) return ''; if (t === '보충') return '보충';
+      let m = /^V(\d+)(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?$/i.exec(t); if (!m && videos.length === 1 && tSec(t) != null) m = [t, '1', t];
+      if (!m) { warns.push(`${where}: 근거 '${t}'를 못 읽어 '모름'으로 뒀어요.`); return ''; }
+      const v = videos[+m[1] - 1]; if (!v) { warns.push(`${where}: V${m[1]} 영상이 목록에 없어요.`); return ''; }
+      if (m[2] && v.lenSec != null && tSec(m[2]) > v.lenSec) { warns.push(`${where}: ${t}가 영상 길이보다 뒤예요 — 시각을 뺐어요.`); return 'V' + m[1]; }
+      return m[2] ? `V${m[1]} ${m[2]}` : 'V' + m[1]; };
+    const onePoint = clean(j.onePoint, 40); if ([...onePoint].length > 20) warns.push(`원포인트가 20자를 넘어요(${[...onePoint].length}자).`);
+    const cues = arr(j.cues).map((c, i) => ({ tag: ['세팅', '동작', '주의'].includes(c && c.tag) ? c.tag : '동작', text: clean(c && c.text, 120), src: src(c && c.src, `타석 감각 ${i + 1}`) })).filter(c => c.text);
+    if (cues.length !== 3) warns.push(`타석 감각이 ${cues.length}줄이에요(3줄 권장).`);
+    const used = new Set(), uid = (id, pre, n) => { let k = clean(id, 20).replace(/[^\w-]/g, '') || `${pre}${n}`; while (used.has(k)) k += '_'; used.add(k); return k; };
+    let n = 0;
+    const steps = arr(j.steps).map((s, i) => ({ no: i + 1, name: clean(s && s.name, 60), srcLabel: clean(s && s.srcLabel, 40), reps: clean(s && s.reps, 30),
+      items: arr(s && s.items).map(x => ({ id: uid(x && x.id, 's', ++n), label: clean(x && x.label, 80), detail: clean(x && x.detail, 240), src: src(x && x.src, `STEP ${i + 1} '${clean(x && x.label, 20)}'`) })).filter(x => x.label) })).filter(s => s.name || s.items.length);
+    arr(j.steps).forEach((s, i) => { if (s && s.no != null && +s.no !== i + 1) warns.push(`STEP 번호가 순서와 달라 1부터 다시 매겼어요(받은 값 ${s.no}).`); });
+    const selfCheck = arr(j.selfCheck).map((x, i) => ({ id: uid(x && x.id, 'c', i + 1), label: clean(x && x.label, 80), detail: clean(x && x.detail, 240), src: src(x && x.src, `자가 점검 ${i + 1}`) })).filter(x => x.label);
+    const troubles = arr(j.troubles).map((x, i) => { const g = x && x.gotoStep != null && x.gotoStep !== '' ? +x.gotoStep : null;
+      if (g != null && !(g >= 1 && g <= steps.length)) warns.push(`증상 '${clean(x.symptom, 20)}': 돌아갈 STEP ${x.gotoStep}이 없어 뺐어요.`);
+      return { symptom: clean(x && x.symptom, 60), kind: x && x.kind === 'ok' ? 'ok' : 'bad', cause: clean(x && x.cause, 200), fix: clean(x && x.fix, 240),
+        gotoStep: g >= 1 && g <= steps.length ? g : null, castCause: ['hinge', 'early', 'flip'].includes(x && x.castCause) ? x.castCause : null, src: src(x && x.src, `증상 ${i + 1}`) }; }).filter(x => x.symptom);
+    if (!steps.length && !cues.length) errors.push('연습 단계(steps)와 타석 감각(cues)이 모두 비어 있어요.');
+    const sym = LESSON_SYM.includes(ls.symptom) ? ls.symptom : 'other'; if (ls.symptom && sym !== ls.symptom) warns.push(`증상 분류 '${clean(ls.symptom, 20)}'를 몰라 '기타'로 넣었어요.`);
+    const notes = j.appNotes || {};
+    const lesson = { schema: 'swn-lesson/v1', id: 'ls_' + videos.map(v => v.vid).join('_'),
+      title: clean(ls.title, 80) || (videos[0] && videos[0].title) || '제목 없음', coach: clean(ls.coach, 40), channel: clean(ls.channel, 60), symptom: sym, club: clean(ls.club, 20),
+      summarizedAt: /^\d{4}-\d{2}-\d{2}$/.test(ls.summarizedAt || '') ? ls.summarizedAt : '',
+      videos, onePoint, cues,
+      principles: arr(j.principles).map((x, i) => ({ text: clean(x && (x.text || x), 240), src: src(x && x.src, `원리 ${i + 1}`) })).filter(x => x.text),
+      vs: arr(j.vs).map(x => ({ item: clean(x && x.item, 40), bad: clean(x && x.bad, 120), good: clean(x && x.good, 120) })).filter(x => x.item),
+      steps, selfCheck, troubles,
+      cautions: arr(j.cautions).map(x => clean(x, 200)).filter(Boolean), unsure: arr(j.unsure).map(x => clean(x, 200)).filter(Boolean),
+      appNotes: { cmp: arr(notes.cmp).map(x => ({ item: clean(x && x.item, 40), drill: clean(x && x.drill, 200), lesson: clean(x && x.lesson, 200), note: clean(x && x.note, 120) })).filter(x => x.item),
+        cmpNote: arr(notes.cmpNote).map(x => clean(x, 240)).filter(Boolean), plan: arr(notes.plan).map(x => clean(x, 300)).filter(Boolean) } };
+    const noSrc = [...cues, ...steps.flatMap(s => s.items), ...selfCheck].filter(x => !x.src).length;
+    if (noSrc) warns.push(`근거 시각이 없는 항목 ${noSrc}개 — 카드에 '시각 모름'으로 보여요.`);
+    return { errors, warns, lesson: errors.length ? null : lesson };
+  }
+  return { LM, castNums, castReport, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView, lessonText, normLesson, ytId };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;

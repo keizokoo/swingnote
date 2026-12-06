@@ -173,4 +173,27 @@ eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })
   eq('피니시: 손 높음 ✓', ok('finish', B(0.65, 0.2))[0], true);
   eq('손목 흐림 → 참고 표시 추가', GC.poseLook('top', (() => { const l = B(0.3, 0.2); l[15][2] = 0.2; return l; })(), null, 'R', 1).slice(-1)[0].ok, null);
   eq('관절 없음 → 빈 목록', GC.poseLook('top', null, null, 'R', 1), []); }
+// 20) [2026-12-06-t] 레슨 카드 양식(swn-lesson/v1) — Gemini 답 붙여넣기 검사
+{ const base = () => ({ schema: 'swn-lesson/v1', lesson: { title: '찍어치기', coach: '코치', symptom: 'casting', summarizedAt: '2026-12-06' },
+    videos: [{ vid: 'https://youtu.be/lP5j_D1gvk0?si=x', title: '영상', kind: 'main', uploadDate: null, length: '10:00', chapters: [{ t: '03:53', label: '힌지' }, { t: '12:00', label: '영상보다 뒤' }] }],
+    onePoint: '왼손은 풀고 오른손은 버틴다', cues: [{ tag: '세팅', text: 'a', src: 'V1 01:00' }, { tag: '동작', text: 'b', src: '보충' }, { tag: '주의', text: 'c', src: '11:00' }],
+    steps: [{ no: 1, name: '한손', srcLabel: '쇼츠', reps: '5회', items: [{ id: 's1a', label: 'x', detail: '', src: 'V2 01:00' }, { id: 's1a', label: 'y', src: 'V1' }] }],
+    troubles: [{ symptom: '뒤땅', kind: 'bad', cause: '', fix: '', gotoStep: 3, castCause: 'early', src: '' }, { symptom: '훅', kind: 'ok', gotoStep: 1, castCause: 'zzz' }] });
+  const t = GC.lessonText('요약입니다\n```json\n' + JSON.stringify(base()) + '\n```\n끝');
+  eq('Gemini 답 전체에서 ```json 블록만 꺼냄', !!(t.json && t.json.schema), true);
+  eq('JSON이 없으면 안내', !!GC.lessonText('그냥 글').error, true);
+  eq('둥근 따옴표·끝 쉼표는 너그럽게 읽음', GC.lessonText('{“schema”: “swn-lesson/v1”, "a": [1,2,],}').json.schema, 'swn-lesson/v1');
+  eq('유튜브 주소 모양 4가지 → 11자리 ID', ['https://youtu.be/lP5j_D1gvk0?si=Sfhw8Q2KScDLjAAt', 'https://www.youtube.com/watch?v=lP5j_D1gvk0&t=3s', 'https://youtube.com/shorts/lP5j_D1gvk0', 'lP5j_D1gvk0'].map(GC.ytId), Array(4).fill('lP5j_D1gvk0'));
+  const z = GC.normLesson(base()), L = z.lesson;
+  eq('정상 → 저장 가능, id = ls_영상ID', [z.errors.length, L.id], [0, 'ls_lP5j_D1gvk0']);
+  eq('영상 길이보다 뒤의 구간은 뺌', L.videos[0].chapters.map(c => c.t), ['03:53']);
+  eq('근거: "V1 01:00" 그대로 · 보충 · 길이 넘는 시각은 영상 번호만 · 영상 1개면 "mm:ss"도 V1로', L.cues.map(c => c.src), ['V1 01:00', '보충', 'V1']);
+  eq('없는 V2는 모름("") · 겹치는 항목 id는 바꿈', [L.steps[0].items[0].src, L.steps[0].items.map(x => x.id)], ['', ['s1a', 's1a_']]);
+  eq('없는 STEP으로 가기는 뺌 · 모르는 castCause는 null · ok 종류 유지', L.troubles.map(x => [x.gotoStep, x.castCause, x.kind]), [[null, 'early', 'bad'], [1, null, 'ok']]);
+  eq('원포인트 20자 넘음 → 경고만(저장은 됨)', [z.warns.some(w => w.includes('20자')), !!L], [false, true]);
+  eq('Gemini가 "영상을 열 수 없음"이면 저장 막고 그 말 보여줌', GC.normLesson({ schema: 'swn-lesson/v1', error: '영상을 열 수 없음: 비공개' }).errors, ['Gemini: 영상을 열 수 없음: 비공개']);
+  eq('양식 이름이 다르면 저장 막음', GC.normLesson(Object.assign(base(), { schema: 'x' })).lesson, null);
+  eq('영상 주소가 없으면 저장 막음', GC.normLesson(Object.assign(base(), { videos: [{ title: 'a' }] })).lesson, null);
+  eq('모르는 증상 → other', GC.normLesson(Object.assign(base(), { lesson: { symptom: 'putting' } })).lesson.symptom, 'other');
+  eq('글 안 꺾쇠는 그대로 두고(화면에서 esc) 줄바꿈·제어문자는 공백', GC.normLesson(Object.assign(base(), { onePoint: '<b>a</b>\nb' })).lesson.onePoint, '<b>a</b> b'); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

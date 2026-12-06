@@ -9,7 +9,7 @@
 - 호스팅: GitHub Pages(main). 디자인: 머니트레일과 같은 글꼴·색·버튼(DECISIONS.md).
 
 ## 자동으로 돌아가는 것
-- **PR 자동 검사**(`.github/workflows/pr-check.yml`): 문법·DOM id·버전 올림·토큰 노출 + 계산 기준값(`.github/pr-check/golden.mjs` → `test/calc.test.js` 101개 + `test/gas.test.js` 18개). 문법 오류·기준값 불일치면 ❌(병합하지 않음).
+- **PR 자동 검사**(`.github/workflows/pr-check.yml`): 문법·DOM id·버전 올림·토큰 노출 + 계산 기준값(`.github/pr-check/golden.mjs` → `test/calc.test.js` 130개 + `test/gas.test.js` 18개). 문법 오류·기준값 불일치면 ❌(병합하지 않음).
 - **반영 확인 알림**(`.github/workflows/deploy-watch.yml`): main 병합 뒤 Pages·서버 반영을 확인해 텔레그램으로 알림. 저장소 Secrets `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID`가 없으면 조용히 건너뜀. 2026-12-06 넣음·전송 확인(문서(.md)만 바뀐 병합은 알림 없음이 정상. 채팅 ID는 @userinfobot 숫자 — 이 봇은 웹훅을 써서 getUpdates로는 못 찾음).
 - **서버 자동 배포**: main에 병합된 `gas/Code.gs`를 "Claude 배포기"(moneytrail 저장소 `tools/gas-deployer/`)가 5분 안에 Apps Script에 반영(웹앱 주소 유지, 백업·되돌리기 있음). 배포기 등록 완료(2026-12-06, 정희님) · 첫 자동 반영 확인 완료(2026-12-06, 서버 2026-12-06d). 반영 확인: 앱 설정 → 연결 확인에 '서버 ○○ (최신)'(앱의 `SERVER_EXPECT`와 비교) — 서버 고칠 때 `SERVER_EXPECT`도 같이 올린다.
 - `check.mjs`·`watch.mjs`·두 workflow는 세 앱 저장소 공통 파일을 복사한 것. 세 앱 쪽이 바뀌면 같이 맞춘다(스윙노트는 shared.json 지문 대조에는 안 들어감).
@@ -26,7 +26,8 @@
 - 단계 추출 규칙(`detectPhases`)·판정 기준값(castLoss 15°, 사이드스핀 500, 머리 4/5cm, 손 12cm)을 바꾸면 `test/calc.test.js` 기댓값도 같은 PR에서. 판정 기준값은 임시값(실제 영상 10개 이상 모이면 재조정).
 - 실제 영상 기준 프레임: GDR 7I 17:13(FO, 정희님이 고친 정답 `test/fixtures/series_gdr1713.json`) 어드레스 125·톱 211·P5 228·P6 235·임팩트 241·피니시 340 / QED A 톱 70·P6 77·임팩트 79·피니시 110 / GDR 1 톱≈208·임팩트 241·피니시≈297 / GDR 2 톱≈208·임팩트 242·피니시≈320 (docs/verify_phases_*.jpg). 120fps는 ±8프레임 = 30fps ±2.
 - 캐스팅 진단(2026-12-06-q): `GC.castNums`(P6 손 높이·임팩트 앞손 ±2프레임) → `computeMetrics`가 `m.p6Hand·impHand·impSpread·castV`, `GC.castReport`(기준 `GC.CAST_T` 임시) (r: '톱→P6 손실'은 판정 제외 — 정면 톱은 원근으로 각이 작게 찍힘. 대신 `p6Deg` = P6 2탭 각, `p6DegOk`일 때만) → 원인 hinge/early/flip → `CAST_DRILL`(움직이는 그림 `figSvg`·`cdTick`). P6 손 높이는 `p6Ok`(단계 확인·P6 직접 고침·2탭 수평)일 때만 판정(자동 P6는 손 높이 74%로 정해 순환). 단계 PNG는 `docs/drills/`(s에서 GIF 대체).
-- 드릴 그림·각도(2026-12-06-s): `CAST_DRILL[id].seq` 단계 = ◀ ▶ (`Cd[id]` 상태, `cdNav`·`cdBox`·`cdFrame`), [▶ 재생]만 자동. 그림 각도는 `annSvg`(초록 = `GC.CAST_T` 목표, 빨강 = `myCastOf`/`myCast` 판정된 정면 값만)·글은 `angTxt`. 기준 자세 그림 좌표를 바꾸면 그림 각이 목표와 맞는지 확인(P6 108°). 찍어치기 카드 = `LYJ`·`lyjCard`(진도 `CFG.lyjDone`, 자가 점검 `swn_drillchk_v1`.lyj). docs/drills PNG는 앱 함수로 그린 것.
+- 드릴 그림·각도(2026-12-06-s): `CAST_DRILL[id].seq` 단계 = ◀ ▶ (`Cd[id]` 상태, `cdNav`·`cdBox`·`cdFrame`), [▶ 재생]만 자동. 그림 각도는 `annSvg`(초록 = `GC.CAST_T` 목표, 빨강 = `myCastOf`/`myCast` 판정된 정면 값만)·글은 `angTxt`. 기준 자세 그림 좌표를 바꾸면 그림 각이 목표와 맞는지 확인(P6 108°). 찍어치기 카드 = 레슨 카드 `LYJ_L`(아래 레슨 카드 항목). docs/drills PNG는 앱 함수로 그린 것.
+- 레슨 카드(2026-12-06-t): 유튜브 → Gemini(`LESSON_PROMPT`, 사본 `docs/gemini-lesson-prompt.md` — 고치면 둘 다) → JSON(`swn-lesson/v1`) → 드릴 탭 [📺 레슨 붙여넣기] → `GC.lessonText`·`GC.normLesson`(calc.js, 테스트 20번: errors는 저장 막음·warns는 표시만, 근거 `src` = "V1 05:25"·"V1"·"보충"·"") → `CFG.lessons`(백업·동기화). 진도 `CFG.lessonDone[id]`, 자가 점검 오늘만(`swn_drillchk_v1`의 `ls:id`), 확인 `CFG.lessonOk[id]`. 기본 레슨 `LYJ_SRC`→`LYJ_L`(id `lyj`, 예전 `CFG.lyjDone`·`lyj` 칸 그대로). 같은 영상 id(`ls_영상ID들`)로 다시 붙여넣으면 덮어씀(진도 유지). 캐스팅 진단 원인과 `troubles[].castCause`가 같으면 ⭐·맨 위. 화면 글은 전부 `esc`. e2e: `test/e2e_lesson.playwright.js`.
 - 캐스팅 각도는 정면(FO) 영상만 믿는다. 뒤쪽(DTL)은 짝 정면 값을 쓴다. 짝: QED는 파일 이름 시각, GDR은 불러올 때 체크.
 - 앞/뒤(FO/DTL) 판별(2026-12-06-h): 불러올 때는 파일 순서로 임시 지정 → 분석 때 `GC.viewScore`(어깨·골반 가로 폭 ÷ 몸통)로 `autoView`가 다시 정함(짝은 비교, 혼자는 0.6/0.35). 직접 고르면 `viewSet`이라 덮지 않음. (r) `fixViews()`가 앱 열 때·분석 뒤 자세와 반대인 기록을 바로잡음(`viewSet`이어도 `viewByPose().strong` = 짝 차이 ≥0.3·혼자 ≥0.55/≤0.2면), 자세와 반대로 손으로 고르면 confirm → `viewForce`. 혼자 기준 0.5/0.35. 같은 영상(이름·크기) 또 불러오면 confirm.
 - AI 응답은 `normAi`(앱)·`normCoach_`(서버) 두 곳에서 모양을 정리. 측정값과 어긋나면 "판단 보류".
@@ -53,16 +54,17 @@
 - 확정된 결정은 `DECISIONS.md` 맨 위에 날짜와 한 줄로.
 
 ## ▶ 이어서 할 일
-- 갱신: 2026-12-06 · 갱신한 대화: "캐스팅 드릴 단계 넘기기 + 추천 각도 표시 + 이연주 찍어치기 카드"(2026-12-06-s). 질문 6개로 정희님이 모두 추천안 선택.
-1. **찍어치기 링크·구간 시각 확인 반영** — 조건 있음(정희님이 폰에서 확인 후 알려줌): 맞으면 `LYJ.verified = true`, 틀리면 해당 `vid`·`ts` 고침(src/app.html `const LYJ`).
-2. **드릴 2주 뒤 다시 측정** — 조건 있음(정희님 연습 후 촬영): 연습 순서는 드릴 카드 → 캐스팅 → 찍어치기 카드의 '2주 연습 순서'. 정면+측면 짝 3스윙 → P6 확인 → **P6 2탭** → 분석 자료 내보내기. 비교: P6 팔–샤프트 평균 145° → 130°, P6 손 0.54 → 0.65.
-3. **측면(DTL) 보정** — 조건 있음: 17:13 뒤쪽(43681) 단계를 고쳐 [💾 변경 저장] → 분석 자료 내보내기 → `series_gdr1713_dtl.json` + 테스트. 그 전까지 측면 숫자는 참고만.
-4. AI로 만든 드릴 사진·영상 넣기(파일 받으면) · 중복 기록 정리 · 가이드 모드 폰 확인 · 판정 기준값 재조정(실제 영상 10개 이상).
+- 갱신: 2026-12-06 · 갱신한 대화: "Gemini 레슨 HTML 벤치마킹 → 유튜브 링크만으로 레슨 카드 자동 정리"(2026-12-06-t). 질문 8개 모두 추천안 선택.
+1. **Gemini 프롬프트 첫 시험** — 조건 있음(정희님이 Gemini에서 실행): 드릴 탭 → [📺 레슨 붙여넣기] → [📋 Gemini 프롬프트 복사] → Gemini에 링크 `https://youtu.be/lP5j_D1gvk0` → 답 전체 붙여넣기 → [검사]. ❌·⚠ 문구나 이상한 칸이 있으면 화면 캡처 또는 Gemini 답 전체를 받아 `LESSON_PROMPT`·`GC.normLesson` 고침.
+2. **찍어치기 링크·구간 시각 확인** — 조건 있음: 카드의 ▶ 버튼을 눌러 보고 맞으면 카드의 [확인했어요](이제 앱에서 직접). 틀린 시각은 알려 주면 `LYJ_SRC` 고침(또는 Gemini로 다시 만들어 붙여넣기 → 같은 영상이면 기본 카드를 대신하고 진도 유지).
+3. **드릴 2주 뒤 다시 측정** — 조건 있음(정희님 연습 후 촬영): 연습 순서는 찍어치기 카드의 '연습 순서'. 정면+측면 짝 3스윙 → P6 확인 → **P6 2탭** → 분석 자료 내보내기. 비교: P6 팔–샤프트 평균 145° → 130°, P6 손 0.54 → 0.65.
+4. **측면(DTL) 보정** — 조건 있음: 17:13 뒤쪽(43681) 단계를 고쳐 [💾 변경 저장] → 분석 자료 내보내기 → `series_gdr1713_dtl.json` + 테스트.
+5. 새 레슨의 '기존 드릴과 비교·연습 순서'(정희님이 카드 [📋 JSON 복사]로 주면 `appNotes` 채운 JSON을 돌려줌 → 다시 붙여넣기) · AI 드릴 사진·영상 · 중복 기록 정리 · 가이드 모드 폰 확인 · 판정 기준값 재조정(실제 영상 10개 이상).
 
 ## 남은 일
-- [사용자] PR(2026-12-06-s) 병합: https://github.com/keizokoo/swingnote/pull/17 → 드릴 카드에서 ◀ ▶·각도 표시·찍어치기 카드 확인 · 유튜브 링크 2개·구간 시각 확인 후 알려주기(▶ 1)
+- [사용자] PR(2026-12-06-t) 병합 → 드릴 탭 [📺 레슨 붙여넣기]로 Gemini 첫 시험(▶ 1) · 찍어치기 카드 [확인했어요](▶ 2)
 - [사용자] 앞/뒤 자동 바로잡기 확인(2026-12-06-r, PR #16 병합됨) · 17:13 중복 기록 삭제
-- [사용자] 찍어치기+P6 멈춤·펌프 2주 연습 → 정면+측면 3스윙 촬영·P6 2탭·분석 자료 내보내기(▶ 2)
-- [사용자] 측면 17:13 단계 고쳐 저장 → 분석 자료 내보내기(▶ 3)
-- [사용자] (선택) ChatGPT·Gemini 드릴 사진 만들기(▶ 4) · 폰에 설치 · UDR 영상 1개
+- [사용자] 찍어치기+P6 멈춤·펌프 2주 연습 → 정면+측면 3스윙 촬영·P6 2탭·분석 자료 내보내기(▶ 3)
+- [사용자] 측면 17:13 단계 고쳐 저장 → 분석 자료 내보내기(▶ 4)
+- [사용자] (선택) ChatGPT·Gemini 드릴 사진 만들기 · 폰에 설치 · UDR 영상 1개
 - [Claude] 위 ▶ 칸(자료 받으면)
