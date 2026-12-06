@@ -876,7 +876,7 @@ const GC = (() => {
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-n (자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -1160,6 +1160,7 @@ function renderDetail(){
   $('an-reanalyze-top').hidden = r.status !== 'done'; $('an-reanalyze-top').disabled = !r.hasVideo;
   $('an-reanalyze-hint').textContent = r.status === 'done' ? (r.hasVideo ? '새 규칙(P5·P6 순서·신뢰도)으로 단계를 다시 찾아요' : '원본 영상을 지워서 다시 추출할 수 없어요 — ◀ ▶로 직접 고쳐 주세요') : '';
   if (r.phases && r.auto && PHASES.some(p => r.auto[p.k] !== r.phases[p.k])) notes.push('주황 글자 = 직접 고친 단계(자동 값: ' + PHASES.filter(p => r.auto[p.k] !== r.phases[p.k]).map(p => p.label + ' f' + r.auto[p.k]).join(', ') + ')');
+  if (AnBusy === r.id) notes.unshift('⏳ 자동 추출 중 — 끝나면 단계를 고칠 수 있어요');
   $('phase-note').textContent = notes.join(' · ');
   renderPhGuide(); renderSummary(); renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
 }
@@ -1263,9 +1264,17 @@ const Pose = { lm: null, model: null,
   }
 };
 const r4 = x => Math.round(x * 1e4) / 1e4;
+// 2026-12-06-n: 자동 추출 중에는 단계 고치기·◀▶·다른 영상 열기를 막음.
+// 예전엔 추출 중에 고친 단계가 추출이 끝날 때 자동 값으로 덮어써졌고(정희님 '고치고 왔다갔다하면 초기화'), ◀▶가 추출과 같은 영상을 움직여 꼬였음
+let AnBusy = null;
+function busyStop(){ if (!AnBusy) return false; toast('⏳ 자동 추출 중이에요 — 끝난 뒤에 고쳐 주세요(지금 고치면 추출이 끝날 때 덮어써져요)', 3500); return true; }
 async function analyze(rec){
   if (!rec || !rec.hasVideo) { toast('원본 영상이 없어 다시 분석할 수 없어요.'); return; }
+  if (AnBusy) { toast('⏳ 다른 자동 추출이 끝난 뒤에 해 주세요.'); return; }
+  const moved = rec.phases && rec.auto ? PHASES.filter(p => rec.auto[p.k] !== rec.phases[p.k]) : [];
+  if (moved.length && !confirm(`직접 고친 단계 ${moved.length}개(${moved.map(p => p.label).join('·')})가 자동 값으로 바뀌어요. 다시 자동 추출할까요?`)) return;
   if (Det.rec !== rec) await openDetail(rec.id);
+  AnBusy = rec.id; if (Det.rec === rec) renderDetail();
   const v = $('vid'); if (!v.duration) { toast('영상을 열지 못했어요(형식 확인).'); return; }
   const n = Math.min(Math.round(v.duration * rec.fps), rec.fps * 20); rec.nFrames = n;
   $('an-progress').hidden = false; const bar = $('an-prog-bar'), txt = $('an-prog-text');
@@ -1330,7 +1339,7 @@ async function analyze(rec){
     await loadPhaseImgs(); renderDetail(); await drawFrame(rec.phases.top);
   } catch (e) {
     console.error(e); txt.textContent = '분석 오류: ' + (e && e.message || e) + ' (인터넷 연결 후 처음 한 번은 모델을 내려받아야 해요)';
-  } finally { Wake.off(); setTimeout(() => { $('an-progress').hidden = true; }, 6000); }
+  } finally { AnBusy = null; Wake.off(); if (Det.rec && anView === 'detail') renderDetail(); setTimeout(() => { $('an-progress').hidden = true; }, 6000); }
 }
 async function captureKeyframes(rec){
   if (!rec.hasVideo || !Det.url) return;
@@ -1529,7 +1538,7 @@ function renderTap(){
   else g.hidden = true;
 }
 async function startTap(phase){
-  const r = Det.rec; if (!r.phases) return toast('먼저 분석이 끝나야 해요.');
+  const r = Det.rec; if (!r.phases) return toast('먼저 분석이 끝나야 해요.'); if (busyStop()) return;
   Det.phase = phase; Det.tap = { phase, pts: [] };
   await drawFrame(r.phases[phase]); renderDetail();
   $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2470,6 +2479,7 @@ function bind(){
   $('actionbar').onclick = async e => {
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'import') $('vid-file').click();
+    else if ((a === 'prev' || a === 'next' || a === 'setphase') && busyStop()) return;
     else if (a === 'prev' || a === 'next') { Det.tap = null; await drawFrame(Det.frame + (a === 'prev' ? -1 : 1)); renderTap(); }
     else if (a === 'setphase') setPhaseHere();
     else if (a === 'compare') openCompare();
@@ -2478,12 +2488,14 @@ function bind(){
     else if (a.startsWith('t-')) timerAct(a);
   };
   $('an-filter-club').onchange = renderAnalyze;
-  $('an-list').onclick = e => { const c = e.target.closest('[data-open]'); if (!c) return; const r = getRec(c.dataset.open); openDetail(r.id).then(() => { if (r.status !== 'done' && r.hasVideo) analyze(r); }); };
+  $('an-list').onclick = e => { const c = e.target.closest('[data-open]'); if (!c) return;
+    if (AnBusy) { if (c.dataset.open === AnBusy && Det.rec && Det.rec.id === AnBusy) { anView = 'detail'; renderAnalyze(); renderActionBar(); } else toast('⏳ 자동 추출 중이에요 — 끝난 뒤에 다른 영상을 열어 주세요.'); return; }
+    const r = getRec(c.dataset.open); openDetail(r.id).then(() => { if (r.status !== 'done' && r.hasVideo) analyze(r); }); };
   $('an-back').onclick = () => { anView = 'list'; Det.tap = null; renderAnalyze(); renderActionBar(); };
-  $('an-pair').onclick = () => { const pr = pairOf(Det.rec); if (pr) openDetail(pr.id).then(() => { if (pr.status !== 'done' && pr.hasVideo) analyze(pr); }); };
+  $('an-pair').onclick = () => { if (AnBusy) return toast('⏳ 자동 추출 중이에요 — 끝난 뒤에 짝 영상을 열어 주세요.'); const pr = pairOf(Det.rec); if (pr) openDetail(pr.id).then(() => { if (pr.status !== 'done' && pr.hasVideo) analyze(pr); }); };
   $('an-best').onclick = () => { const r = Det.rec; r.best = !r.best; touch(r); renderDetail(); toast(r.best ? '⭐ 베스트로 지정했어요. 다른 영상에서 "비교"를 누르세요.' : '베스트 해제'); };
-  $('ph-guide').onclick = async e => { const b = e.target.closest('[data-pgph]'); if (!b || !Det.rec || !Det.rec.phases) return; Det.phase = b.dataset.pgph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); const d = $('ph-guide').querySelector('details'); if (d) d.open = true; };
-  $('phase-strip').onclick = async e => { const b = e.target.closest('[data-ph]'); if (!b || !Det.rec.phases) return; Det.phase = b.dataset.ph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); };
+  $('ph-guide').onclick = async e => { const b = e.target.closest('[data-pgph]'); if (!b || !Det.rec || !Det.rec.phases || busyStop()) return; Det.phase = b.dataset.pgph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); const d = $('ph-guide').querySelector('details'); if (d) d.open = true; };
+  $('phase-strip').onclick = async e => { const b = e.target.closest('[data-ph]'); if (!b || !Det.rec.phases || busyStop()) return; Det.phase = b.dataset.ph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); };
   { const cv = $('stage-cv'); cv.addEventListener('pointerdown', stageDown); cv.addEventListener('pointermove', stageMove); cv.addEventListener('pointerup', stageUp); cv.addEventListener('pointercancel', stageCancel); } // 2026-12-06-i 정밀 탭(예전: click)
   $('tap-top-btn').onclick = () => startTap('top');
   $('tap-p6-btn').onclick = () => startTap('p6');
