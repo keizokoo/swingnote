@@ -306,7 +306,35 @@ const GC = (() => {
     // stamp(초 단위)가 같으면 같은 스윙을 다른 각도에서 찍은 '짝 영상'(QED는 뒤쪽·정면 2개를 내보냄)
     return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, source: src, stamp: m[1] + m[2] + m[3] + m[4] + m[5] + (m[6] || '') };
   }
-  return { LM, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  // [2026-12-06-m] 단계 기준 자세 점검: 지금 프레임의 앞손 위치가 그 단계의 '정답 자세'와 맞는지 글로 알려 줌(사람이 고를 때 참고).
+  // lm = 지금 프레임 관절[x,y,vis](0~1), addr = 어드레스 프레임 관절(없으면 null), asp = 영상 가로/세로. 반환 [{t, ok: true|false|null}]
+  function poseLook(k, lm, addr, hand, asp){
+    if (!lm || !lm[11] || !lm[25]) return [];
+    const L = hand === 'L', W = L ? 16 : 15, S = L ? 12 : 11, TH = L ? 23 : 24, TK = L ? 25 : 26, a = isNum(asp) && asp > 0 ? asp : 1;
+    const y = j => lm[j][1], shY = (y(11) + y(12)) / 2, hpY = (y(23) + y(24)) / 2, knY = (y(25) + y(26)) / 2, T = hpY - shY;
+    if (!(T > 0.01)) return [{ t: '몸이 잘 안 잡혀 판단 어려움', ok: null }];
+    const wy = y(W), side = L ? '왼' : '오른';
+    const band = wy < shY - 0.15 * T ? '머리·어깨 위' : wy < shY + 0.2 * T ? '어깨 높이' : wy < hpY - 0.1 * T ? '가슴~배' : wy < hpY + 0.2 * T ? '골반 높이' : wy < knY ? '허벅지' : '무릎 아래';
+    const out = [], hi = wy < shY + 0.2 * T, lead = L ? '오른' : '왼';
+    if (k === 'address') out.push({ t: `손 높이: ${band} — 어드레스면 골반 아래~허벅지 앞`, ok: wy > hpY - 0.1 * T && wy < knY });
+    else if (k === 'top') out.push({ t: `손 높이: ${band} — 톱이면 어깨보다 높아요`, ok: hi });
+    else if (k === 'p5') {
+      const deg = Math.abs(Math.atan2(wy - y(S), Math.abs((lm[W][0] - lm[S][0]) * a))) * 180 / Math.PI;
+      out.push({ t: `${lead}팔 기울기: 수평에서 ${Math.round(deg)}° — P5면 0°에 가까움(±20°)`, ok: deg <= 20 });
+      out.push({ t: `손 높이: ${band} — P5면 어깨~가슴`, ok: wy > shY - 0.15 * T && wy < hpY - 0.1 * T });
+    } else if (k === 'p6') {
+      const hy = y(TH), ky = y(TK);
+      out.push({ t: `손 높이: ${band} — P6면 ${side}쪽 골반~허벅지 위쪽`, ok: wy >= hy - 0.15 * T && wy <= hy + 0.6 * (ky - hy) });
+      out.push({ t: '샤프트가 땅과 수평인지는 사진으로 확인(클럽은 자동으로 못 찾아요)', ok: null });
+    } else if (k === 'impact') {
+      if (addr && addr[W]) { const d = Math.hypot((lm[W][0] - addr[W][0]) * a, wy - addr[W][1]) / T;
+        out.push({ t: `어드레스 때 손 자리와 거리: 몸통의 ${Math.round(d * 100)}% — 임팩트면 20% 이내(손이 제자리로 돌아옴)`, ok: d <= 0.2 }); }
+      else out.push({ t: `손 높이: ${band} — 임팩트면 골반 아래~허벅지 앞`, ok: wy > hpY - 0.1 * T && wy < knY });
+    } else if (k === 'finish') out.push({ t: `손 높이: ${band} — 피니시면 어깨보다 높아요`, ok: hi });
+    if (isNum(lm[W][2]) && lm[W][2] < 0.5) out.push({ t: '손목 인식이 흐려요(움직임 흐림) — 위 판단은 참고만', ok: null });
+    return out;
+  }
+  return { LM, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;

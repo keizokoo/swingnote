@@ -125,6 +125,16 @@ label.f input:focus,label.f select:focus{outline:none;border-color:var(--violet)
 .ph-btn span{display:block;padding:2px 0 3px;line-height:1.2}
 .ph-btn.on{border-color:var(--c-accent);color:var(--text)}
 .ph-btn.moved span{color:var(--c-bonus)}
+.phguide{margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--panel-alt);font-size:12.5px;line-height:1.45}
+.phguide .pg-top{display:flex;gap:10px;align-items:flex-start}
+.phguide svg{flex:0 0 auto;width:104px;height:125px;background:var(--panel);border-radius:10px}
+.phguide h4{margin:0 0 3px;font-size:13.5px}
+.phguide ul{margin:2px 0 0;padding-left:16px}.phguide li{margin:1px 0}
+.phguide .pg-live{margin-top:8px;padding-top:7px;border-top:1px dashed var(--border)}
+.phguide .pg-all{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}
+.phguide .pg-all button{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:2px 0;font-size:10px;color:var(--text-dim);cursor:pointer}
+.phguide .pg-all button.on{border-color:var(--c-accent);color:var(--text)}
+.phguide .pg-all svg{width:100%;height:auto;aspect-ratio:92/110;background:none}
 .prog{height:8px;background:var(--panel-alt);border-radius:8px;overflow:hidden;margin:8px 0}
 .prog i{display:block;height:100%;background:var(--grad-1);width:0}
 table.m{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -332,6 +342,7 @@ input[type=range]{width:100%;height:36px}
       <div class="finfo"><span id="f-info">—</span><span id="f-err" class="faint">30fps · ±1프레임(33ms) 오차</span></div>
       <div id="an-progress" hidden><div class="prog"><i id="an-prog-bar"></i></div><div class="hint" id="an-prog-text"></div></div>
       <div class="phases" id="phase-strip"></div>
+      <div class="phguide" id="ph-guide" hidden></div>
       <p class="hint" id="phase-note"></p>
       <div class="row" style="margin:-2px 0 8px"><button class="btn sm" id="an-reanalyze-top">🔄 다시 자동 추출</button><span class="hint grow" id="an-reanalyze-hint"></span></div>
       <div class="row" id="phase-chk" hidden style="margin:-2px 0 8px"><span class="chip warn">⚠ 수동 확인 필요</span><span class="hint grow" id="phase-chk-why"></span><button class="btn sm" id="phase-ok-btn">단계 확인했어요</button></div>
@@ -527,7 +538,7 @@ input[type=range]{width:100%;height:36px}
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -812,7 +823,57 @@ function renderDetail(){
   $('an-reanalyze-hint').textContent = r.status === 'done' ? (r.hasVideo ? '새 규칙(P5·P6 순서·신뢰도)으로 단계를 다시 찾아요' : '원본 영상을 지워서 다시 추출할 수 없어요 — ◀ ▶로 직접 고쳐 주세요') : '';
   if (r.phases && r.auto && PHASES.some(p => r.auto[p.k] !== r.phases[p.k])) notes.push('주황 글자 = 직접 고친 단계(자동 값: ' + PHASES.filter(p => r.auto[p.k] !== r.phases[p.k]).map(p => p.label + ' f' + r.auto[p.k]).join(', ') + ')');
   $('phase-note').textContent = notes.join(' · ');
-  renderSummary(); renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
+  renderPhGuide(); renderSummary(); renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
+}
+
+/* ===== 2026-12-06-m 단계별 기준 자세(그림 + 확인할 점 + 지금 프레임 점검) =====
+   그림은 정면(FO)·오른손 기준 막대 그림(왼손이면 좌우 반전). 좌표 = 가로 100 × 세로 120.
+   관절: hd 머리 · sT/sL 뒤(오른)·앞(왼)어깨 · eT/eL 팔꿈치 · h 손 · pT/pL 골반 · kT/kL 무릎 · fT/fL 발 · c 클럽 헤드 */
+const PH_POSE = {
+  address: { hd: [50, 28], sT: [39, 42], sL: [61, 42], eT: [44, 60], eL: [56, 60], h: [50, 78], pT: [43, 70], pL: [57, 70], kT: [41, 92], kL: [59, 92], fT: [38, 114], fL: [62, 114], c: [55, 115] },
+  top:     { hd: [49, 28], sT: [42, 43], sL: [58, 44], eT: [28, 36], eL: [44, 34], h: [31, 22], pT: [44, 70], pL: [57, 70], kT: [41, 92], kL: [57, 93], fT: [38, 114], fL: [62, 114], c: [70, 18] },
+  p5:      { hd: [49, 28], sT: [41, 43], sL: [60, 43], eT: [33, 57], eL: [44, 45], h: [28, 46], pT: [45, 70], pL: [58, 70], kT: [42, 92], kL: [59, 92], fT: [38, 114], fL: [62, 114], c: [37, 10] },
+  p6:      { hd: [48, 28], sT: [40, 44], sL: [60, 43], eT: [35, 59], eL: [49, 58], h: [37, 73], pT: [46, 70], pL: [59, 70], kT: [43, 92], kL: [60, 92], fT: [38, 114], fL: [62, 114], c: [5, 71] },
+  impact:  { hd: [48, 29], sT: [40, 44], sL: [61, 42], eT: [46, 62], eL: [58, 61], h: [54, 79], pT: [47, 70], pL: [61, 70], kT: [45, 92], kL: [61, 92], fT: [39, 114], fL: [62, 114], c: [50, 115] },
+  finish:  { hd: [55, 30], sT: [48, 43], sL: [59, 42], eT: [58, 30], eL: [70, 33], h: [66, 22], pT: [50, 70], pL: [60, 70], kT: [53, 91], kL: [61, 92], fT: [42, 112], fL: [63, 114], c: [28, 18] }
+};
+function phFig(k, mini){
+  const P = PH_POSE[k]; if (!P) return '';
+  const X = v => CFG.hand === 'L' ? 100 - v[0] : v[0], pt = n => X(P[n]) + ',' + P[n][1];
+  const ln = (a, b, c, w) => `<line x1="${X(P[a])}" y1="${P[a][1]}" x2="${X(P[b])}" y2="${P[b][1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const body = 'var(--c-good)', club = '#FFB648';
+  const bones = [['sT', 'sL'], ['sT', 'pT'], ['sL', 'pL'], ['pT', 'pL'], ['pT', 'kT'], ['kT', 'fT'], ['pL', 'kL'], ['kL', 'fL'], ['sT', 'eT'], ['eT', 'h'], ['sL', 'eL'], ['eL', 'h']];
+  const ball = `<circle cx="${CFG.hand === 'L' ? 45 : 55}" cy="115" r="2.2" fill="#fff" stroke="#999" stroke-width=".5"/>`;
+  const ground = '<line x1="2" y1="117" x2="98" y2="117" stroke="var(--border)" stroke-width="1"/>';
+  return `<svg viewBox="0 0 100 120" role="img" aria-label="${(PHASES.find(p => p.k === k) || {}).label} 기준 자세">${ground}${k === 'finish' ? '' : ball}`
+    + bones.map(([a, b], j) => ln(a, b, j >= 8 ? '#8FC7FF' : body, mini ? 3 : 2.6)).join('') + ln('h', 'c', club, mini ? 2.6 : 2.2) // 팔은 하늘색(몸통과 구분)
+    + `<circle cx="${X(P.hd)}" cy="${P.hd[1]}" r="7" fill="none" stroke="${body}" stroke-width="2.4"/><circle cx="${pt('h').split(',')[0]}" cy="${P.h[1]}" r="2.6" fill="${club}"/></svg>`;
+}
+// 확인할 점: L = 앞(목표 쪽) 쪽 이름, T = 뒤쪽. 오른손 골퍼 L=왼, T=오른
+function phText(k){
+  const L = CFG.hand === 'L' ? '오른' : '왼', T = CFG.hand === 'L' ? '왼' : '오른';
+  return {
+    address: { d: '공 앞에 서서 클럽을 공 뒤에 대고 멈춘 자세(움직이기 직전)', c: ['클럽 헤드가 공 바로 뒤 바닥에 있음', `손은 ${L}허벅지 안쪽 앞`, '백스윙이 시작되기 직전의 마지막 멈춘 프레임'], q: '헤드가 이미 뒤로 움직이기 시작했으면 ◀' },
+    top: { d: '백스윙이 끝나고 내려오기로 방향이 바뀌는 순간', c: ['손이 이 스윙에서 가장 높음(어깨 위)', '클럽이 더 이상 뒤로 가지 않음', '다음 프레임부터 손이 내려가기 시작'], q: '손이 아직 올라가는 중이면 ▶, 이미 내려오는 중이면 ◀' },
+    p5: { d: `다운스윙에서 ${L}팔이 땅과 수평이 된 순간`, c: [`${L}팔(어깨→손)이 땅과 수평`, `손은 ${T}어깨~가슴 높이`, '샤프트는 아직 하늘 쪽으로 서 있음'], q: '손이 어깨보다 높으면 ▶, 손이 허리까지 내려왔으면 ◀' },
+    p6: { d: '다운스윙에서 샤프트(클럽 막대)가 땅과 수평이 된 순간', c: ['샤프트가 땅과 수평(눕혀짐)', `손은 ${T}쪽 골반~허벅지 위쪽 높이`, '클럽 헤드는 손보다 뒤쪽(목표 반대쪽)'], q: '샤프트가 아직 세워져 있으면 ▶, 헤드가 이미 손 아래로 떨어졌으면 ◀' },
+    impact: { d: '클럽 헤드가 공을 맞히는 순간', c: ['헤드가 공 자리에 있음(공이 막 사라지기 직전·직후)', '손이 어드레스 때 자리로 돌아옴(살짝 목표 쪽)', `샤프트가 세워져 있고 ${L}팔이 쭉 펴짐`], q: '공이 그대로 있고 헤드가 아직 뒤면 ▶, 공이 이미 날아갔으면 ◀ (흐려서 헤드가 안 보이면 손 위치로)' },
+    finish: { d: '스윙이 다 끝나고 멈춘 자세', c: ['가슴과 배꼽이 목표 쪽을 봄', `손이 ${L}어깨 위, ${T}발은 뒤꿈치가 들리고 발끝으로 섬`, '이 뒤로 더 움직여도 자세가 거의 안 변하는 첫 프레임'], q: '몸이 아직 돌고 있으면 ▶' }
+  }[k];
+}
+function renderPhGuide(){
+  const r = Det.rec, box = $('ph-guide'); if (!r || !box) return;
+  box.hidden = !r.phases || r.status !== 'done'; if (box.hidden) return;
+  const k = Det.phase || 'top', g = phText(k), lab = (PHASES.find(p => p.k === k) || {}).label;
+  const P = Det.poses && Det.poses[Det.frame], A = Det.poses && r.phases && Det.poses[r.phases.address];
+  const live = P && P.lm ? GC.poseLook(k, P.lm, A && A.lm, CFG.hand, (r.w || 640) / (r.h || 720)) : [];
+  const ic = o => o === true ? '✅' : o === false ? '❌' : '•';
+  const here = r.phases[k] === Det.frame;
+  box.innerHTML = `<div class="pg-top">${phFig(k)}<div><h4>${esc(lab)} 기준 자세</h4><div>${esc(g.d)}</div><ul>${g.c.map(t => `<li>${esc(t)}</li>`).join('')}</ul><div class="faint" style="margin-top:3px">🟠 클럽 · 🔵 팔 · 헷갈리면: ${esc(g.q)}</div></div></div>`
+    + `<div class="pg-live"><b>지금 보는 프레임 f${Det.frame}</b> ${here ? `(지금 ${esc(lab)})` : `→ 맞으면 아래 [이 프레임 = ${esc(lab)}]`}`
+    + (live.length ? live.map(o => `<div>${ic(o.ok)} ${esc(o.t)}</div>`).join('') : '<div class="faint">이 프레임은 자세 인식 자료가 없어 그림·글로만 비교해 주세요</div>')
+    + `<div class="faint">✅❌는 관절 위치로 본 참고예요. 최종 판단은 위 그림·확인할 점으로 해 주세요.${r.view === 'DTL' ? ' 그림은 정면 기준 — 뒤쪽 영상도 같은 순간을 고르면 돼요.' : ''}</div></div>`
+    + `<details style="margin-top:6px"><summary class="faint">6단계 그림 한 번에 보기</summary><div class="pg-all">${PHASES.map(p => `<button data-pgph="${p.k}" class="${p.k === k ? 'on' : ''}">${phFig(p.k, true)}${esc(p.label)}</button>`).join('')}</div></details>`;
 }
 
 /* 프레임 그리기(영상이 있으면 영상, 없으면 키프레임 이미지) + 뼈대 + 탭 점 */
@@ -842,6 +903,7 @@ async function drawFrame(i){
   const ph = PHASES.find(p => r.phases && r.phases[p.k] === i);
   $('stage-badge').textContent = `f${i}${ph ? ' · ' + ph.label : ''}`;
   $('f-info').textContent = `프레임 ${i + 1} / ${r.nFrames || '?'} · ${(i / r.fps).toFixed(2)}초`;
+  renderPhGuide();
 }
 function drawTapLines(ctx, sh, grip, head, deg){
   const W = ctx.canvas.width, H = ctx.canvas.height;
@@ -2082,6 +2144,7 @@ function bind(){
   $('an-back').onclick = () => { anView = 'list'; Det.tap = null; renderAnalyze(); renderActionBar(); };
   $('an-pair').onclick = () => { const pr = pairOf(Det.rec); if (pr) openDetail(pr.id).then(() => { if (pr.status !== 'done' && pr.hasVideo) analyze(pr); }); };
   $('an-best').onclick = () => { const r = Det.rec; r.best = !r.best; touch(r); renderDetail(); toast(r.best ? '⭐ 베스트로 지정했어요. 다른 영상에서 "비교"를 누르세요.' : '베스트 해제'); };
+  $('ph-guide').onclick = async e => { const b = e.target.closest('[data-pgph]'); if (!b || !Det.rec || !Det.rec.phases) return; Det.phase = b.dataset.pgph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); const d = $('ph-guide').querySelector('details'); if (d) d.open = true; };
   $('phase-strip').onclick = async e => { const b = e.target.closest('[data-ph]'); if (!b || !Det.rec.phases) return; Det.phase = b.dataset.ph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); };
   { const cv = $('stage-cv'); cv.addEventListener('pointerdown', stageDown); cv.addEventListener('pointermove', stageMove); cv.addEventListener('pointerup', stageUp); cv.addEventListener('pointercancel', stageCancel); } // 2026-12-06-i 정밀 탭(예전: click)
   $('tap-top-btn').onclick = () => startTap('top');
