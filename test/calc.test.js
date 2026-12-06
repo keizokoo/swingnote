@@ -72,4 +72,13 @@ const within = (name, got, exp, tol) => { const ok = Math.abs(got - exp) <= tol;
   const q = GC.detectPhases(sub(FX.gdr1.wy), sub(FX.gdr1.en), 30), w1 = GC.denseWindow(q, 4, 120, FX.gdr1.wy.length);
   const kk = a => a.map((v, i) => (i % 4 === 0 || (i >= w1[0] && i <= w1[1])) ? v : null), r2 = GC.detectPhases(kk(FX.gdr1.wy), kk(FX.gdr1.en), 120);
   within('GDR 1 건너뛰기+정밀: 톱', r2.top, 208, 8); within('GDR 1 건너뛰기+정밀: 임팩트', r2.impact, 241, 4); }
+// 12) 촬영 방향 판별(어깨·골반 가로 폭 ÷ 몸통 길이) — 손계산: 앞(FO) 어깨 0.20·골반 0.14 / 몸통 0.24 → (0.20+0.14)/2/0.24 = 0.708
+//     뒤(DTL) 어깨 0.04·골반 0.03 / 몸통 0.24 → 0.146
+{ const mk = (sw, hw) => { const l = Array.from({ length: 33 }, () => [0.5, 0.5, 1]); l[11] = [0.5 - sw / 2, 0.40, 1]; l[12] = [0.5 + sw / 2, 0.40, 1]; l[23] = [0.5 - hw / 2, 0.64, 1]; l[24] = [0.5 + hw / 2, 0.64, 1]; return { lm: l }; };
+  const fo = Array.from({ length: 30 }, () => mk(0.20, 0.14)), dtl = Array.from({ length: 30 }, () => mk(0.04, 0.03));
+  const sF = GC.viewScore(fo, 10, 30, 1, 1), sD = GC.viewScore(dtl, 10, 30, 1, 1);
+  eq('방향 점수: 앞 0.708 / 뒤 0.146', [sF, sD], [0.708, 0.146]);
+  eq('짝 비교: (뒤, 앞) 순서로 넣어도 [DTL, FO]', GC.pairView(sD, sF), ['DTL', 'FO']);
+  eq('짝 비교: 차이 0.08 미만이면 판단 안 함', GC.pairView(0.5, 0.45), null);
+  eq('혼자: 0.708=FO / 0.146=DTL / 0.45=애매', [GC.soloView(sF), GC.soloView(sD), GC.soloView(0.45)], ['FO', 'DTL', '']); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

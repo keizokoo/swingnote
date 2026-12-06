@@ -494,7 +494,7 @@ input[type=range]{width:100%;height:36px}
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -662,6 +662,7 @@ async function onFilesChosen(files){
   const syncHint = () => { const s = CFG.sources[$('imp-src').value] || {};
     // 같은 시각 파일이 2개면 첫째 = 기본 각도, 둘째 = 반대 각도(QED 뒤쪽·정면) — 다르면 직접 바꾸기
     document.querySelectorAll('[data-impview]').forEach(el => { const i = +el.dataset.impview, twin = stamps[i] && stamps.indexOf(stamps[i]) !== i; el.value = (twin || (pairOn() && i === 1)) ? ((s.view || 'DTL') === 'DTL' ? 'FO' : 'DTL') : (s.view || 'DTL'); }); $('imp-src-hint').textContent = `기준값: ${s.fps || 30}fps · ${s.view || 'DTL'} · 렌즈 ${s.lens || '—'}${s.checked ? '' : ' (미확인 — 설정에서 바꿀 수 있어요)'}`; };
+  const manual = {}; document.querySelectorAll('[data-impview]').forEach(el => el.addEventListener('change', () => { manual[el.dataset.impview] = true; }));
   $('imp-src').onchange = syncHint; if ($('imp-pair')) $('imp-pair').onchange = syncHint; syncHint();
   $('imp-cancel').onclick = closeSheet;
   $('imp-ok').onclick = async () => {
@@ -671,6 +672,7 @@ async function onFilesChosen(files){
     for (const [fi, f] of files.entries()) {
       const p = GC.parseName(f.name) || {};
       const rec = { id: uid('sw'), name: f.name, source: src, club, view: views[fi] || 'DTL', stamp: p.stamp || pairStamp, date: p.date || date, time: p.time || '', fps: (CFG.sources[src] || {}).fps || 30, size: f.size, phases: null, auto: null, metrics: {}, ball: {}, ai: null, best: false, status: 'new', hasVideo: true, u: nowIso() };
+      if (manual[fi]) rec.viewSet = true; // 직접 고른 방향은 자동 판별이 덮지 않음
       try { await IDB.put('videos', rec.id, f); } catch (e) { toast('영상 저장 실패: ' + e.message); continue; }
       AN.items.push(rec); ids.push(rec.id);
     }
@@ -822,7 +824,9 @@ async function analyze(rec){
     if (!ph.ok) { txt.textContent = '자동 추출 실패: ' + ph.notes.join(', ') + ' — ◀ ▶로 직접 지정해 주세요.'; rec.phases = rec.phases || { address: 0, top: Math.round(n * .55), p5: Math.round(n * .6), p6: Math.round(n * .62), impact: Math.round(n * .65), finish: n - 1 }; }
     else { rec.phases = {}; PHASES.forEach(p => { rec.phases[p.k] = ph[p.k]; }); rec.conf = ph.conf; rec.notes = ph.notes; }
     rec.auto = Object.assign({}, rec.phases); rec.model = CFG.model;
+    rec.viewScore = GC.viewScore(frames, rec.phases.address, rec.fps, rec.w, rec.h); const vfix = autoView(rec);
     txt.textContent = '키프레임 6장 저장 중…'; await captureKeyframes(rec); computeMetrics(rec); rec.status = 'done'; touch(rec);
+    if (vfix) { if (vfix.other) await recomputeOther(vfix.other); toast('자세를 보니 앞/뒤가 반대였어요 — 바로잡았어요'); }
     txt.textContent = `완료 (${((performance.now() - t0) / 1000).toFixed(1)}초) — 틀린 단계는 사진을 누르고 ◀ ▶로 고친 뒤 "이 프레임 = …"` + (ph.ok ? '' : ' · 자동 추출 실패: ' + ph.notes.join(', '));
     bar.style.width = '100%'; Det.phase = 'top';
     await loadPhaseImgs(); renderDetail(); await drawFrame(rec.phases.top);
@@ -873,6 +877,35 @@ const MET = [
 ];
 // 짝 영상: 같은 stamp(초 단위)·다른 각도
 function pairOf(rec){ return rec && rec.stamp ? anLive().find(x => x.id !== rec.id && x.stamp === rec.stamp) : null; }
+// 촬영 방향(앞 FO/뒤 DTL) 자동 판별(2026-12-06-h): 예전엔 짝 영상을 파일 이름 순서(첫째=뒤·둘째=앞)로만 정해서 순서가 반대면 앞뒤가 뒤바뀜.
+// 자세(어깨·골반이 옆으로 벌어져 보이는 정도, GC.viewScore)로 다시 정한다. 직접 고른 방향(viewSet)은 건드리지 않는다.
+// 반환: 방향이 바뀌었으면 { other: 방향이 바뀐 짝 영상(측정값 다시 계산 필요) 또는 null }
+function autoView(rec){
+  if (!rec || rec.viewSet) return null;
+  const pr = pairOf(rec), was = rec.view;
+  if (pr) {
+    if (pr.viewSet) { rec.view = pr.view === 'FO' ? 'DTL' : 'FO'; return rec.view !== was ? { other: null } : null; }
+    const v = GC.pairView(rec.viewScore, pr.viewScore); if (!v) return null;
+    const pw = pr.view; rec.view = v[0]; pr.view = v[1];
+    if (pr.view !== pw) { pr.u = nowIso(); return { other: pr }; }
+    return rec.view !== was ? { other: null } : null;
+  }
+  const v = GC.soloView(rec.viewScore); if (v) rec.view = v;
+  return rec.view !== was ? { other: null } : null;
+}
+// 지금 열린 영상이 아닌 영상의 측정값 다시 계산(저장된 자세 기록으로)
+async function recomputeOther(r){
+  if (!r || r.status !== 'done') return;
+  const p = await IDB.get('poses', r.id).catch(() => null); if (!p || !p.frames) return;
+  const keep = Det.poses; Det.poses = p.frames; try { computeMetrics(r); } finally { Det.poses = keep; } touch(r);
+}
+// 앞/뒤 직접 바꾸기(가이드 ③ 등): 짝이 있으면 짝도 반대로, 둘 다 '직접 고름' 표시
+async function setViewByHand(rec, view){
+  const pr = pairOf(rec); rec.view = view; rec.viewSet = true; rec.u = nowIso();
+  if (pr) { pr.view = view === 'FO' ? 'DTL' : 'FO'; pr.viewSet = true; pr.u = nowIso(); }
+  for (const r of [rec, pr]) if (r && r.status === 'done') { if (Det.rec === r && Det.poses) { computeMetrics(r); touch(r); } else await recomputeOther(r); }
+  saveAN();
+}
 // 판정용 측정값: 캐스팅 각도는 정면(FO) 값만 믿는다(뒤쪽은 샤프트가 화면 안쪽으로 누워 각이 왜곡됨) → 뒤쪽 영상이면 짝 정면 값을 씀
 function judgeMetrics(rec){
   const m = Object.assign({}, rec.metrics || {}), pr = pairOf(rec);
@@ -1429,7 +1462,7 @@ function gd1(){
     <ul class="gd-okl">
       <li><span class="gd-ic">✓</span><div>연습장: <b>${esc(r0.source)}</b><span class="gd-why">${GD.first.srcAuto ? '파일 이름으로 알았어요' : '지난번 연습장으로 정했어요'}</span></div><button class="chip gd-chg" id="gd-c-src">바꾸기</button></li>
       <li><span class="gd-ic">✓</span><div>클럽: <b>${esc(r0.club)}</b><span class="gd-why">기본 클럽이에요</span></div><button class="chip gd-chg" id="gd-c-club">바꾸기</button></li>
-      ${rs.length > 1 && why ? `<li><span class="gd-ic">✓</span><div><b>${rs.map(r => r.view === 'FO' ? '앞에서' : '뒤에서').join(' + ')}</b> = 같은 스윙<span class="gd-why">${why}</span></div><button class="chip gd-chg" id="gd-c-view">앞/뒤 바꾸기</button></li>`
+      ${rs.length > 1 && why ? `<li><span class="gd-ic">✓</span><div><b>${rs.map(r => r.view === 'FO' ? '앞에서' : '뒤에서').join(' + ')}</b> = 같은 스윙<span class="gd-why">${why}${rs.some(r => r.viewSet) ? '' : ' · 앞/뒤는 분석 때 자세로 한 번 더 확인해요'}</span></div><button class="chip gd-chg" id="gd-c-view">앞/뒤 바꾸기</button></li>`
         : rs.map((r, i) => `<li><span class="gd-ic">✓</span><div><b>${r.view === 'FO' ? '앞에서' : '뒤에서'}</b> 찍은 영상${rs.length > 1 ? ' ' + (i + 1) : ''}<span class="gd-why">${esc(r.name.slice(0, 30))}</span></div><button class="chip gd-chg" data-gdv="${r.id}">${r.view === 'FO' ? '뒤에서였어요' : '앞에서였어요'}</button></li>`).join('')}
       ${fo ? '' : '<li><span class="gd-ic w">!</span><div>앞에서 찍은 영상이 없어요<span class="gd-why">캐스팅 측정은 건너뛰어요</span></div></li>'}
     </ul><div id="gd-pickrow"></div>`, { label: '분석 시작', on: () => gdGo(2), skip: false });
@@ -1437,8 +1470,8 @@ function gd1(){
   const chips = (list, cur, on) => { $('gd-pickrow').innerHTML = `<div class="row" style="margin-top:6px">${list.map(c => `<button class="chip ${c === cur ? 'on' : ''}" data-gdp="${esc(c)}">${esc(c)}</button>`).join('')}</div>`; $('gd-pickrow').onclick = e => { const b = e.target.closest('[data-gdp]'); if (b) { on(b.dataset.gdp); gd1(); } }; };
   $('gd-c-src').onclick = () => chips(SOURCES, r0.source, v => { setAll('source', v); GD.first.srcAuto = false; setCfg('lastSrc', v); gdSave(); });
   $('gd-c-club').onclick = () => chips(CLUBS, r0.club, v => setAll('club', v));
-  if ($('gd-c-view')) $('gd-c-view').onclick = () => { rs.forEach(r => { r.view = r.view === 'FO' ? 'DTL' : 'FO'; r.u = nowIso(); }); saveAN(); gd1(); };
-  document.querySelectorAll('[data-gdv]').forEach(b => b.onclick = () => { const r = getRec(b.dataset.gdv); r.view = r.view === 'FO' ? 'DTL' : 'FO'; r.u = nowIso(); saveAN(); gd1(); });
+  if ($('gd-c-view')) $('gd-c-view').onclick = () => { rs.forEach(r => { r.view = r.view === 'FO' ? 'DTL' : 'FO'; r.viewSet = true; r.u = nowIso(); }); saveAN(); gd1(); };
+  document.querySelectorAll('[data-gdv]').forEach(b => b.onclick = () => { const r = getRec(b.dataset.gdv); r.view = r.view === 'FO' ? 'DTL' : 'FO'; r.viewSet = true; r.u = nowIso(); saveAN(); gd1(); });
 }
 
 /* ---------- ② 분석: 기존 analyze()를 차례로 부르고 진행 막대만 가이드에 옮겨 보여 줌 ---------- */
@@ -1543,7 +1576,12 @@ async function gd3(){
     $('gd-re3').onclick = () => { delete fo.metrics.tap_top; delete fo.metrics.tap_p6; computeMetrics(fo); touch(fo); gdSub(''); };
     return;
   }
-  gdScreen(`<p class="gd-q" style="margin-bottom:2px">앞에서 찍은 영상이에요</p>${gdTapBox(m.tap_top ? 'p6' : 'top')}`, {});
+  gdScreen(`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px"><p class="gd-q" style="margin:0">앞에서 찍은 영상이에요</p><button class="chip gd-chg" id="gd-not-fo">뒤에서 찍은 거예요</button></div>${gdTapBox(m.tap_top ? 'p6' : 'top')}`, {});
+  $('gd-not-fo').onclick = async () => { // 뒤쪽 영상은 클럽 헤드가 몸 뒤로 숨어 2탭을 못 함 → 방향을 바꾸고(짝이 있으면 짝이 앞) 다시 시작
+    Det.tap = null; GD.tapDone = null; delete fo.metrics.tap_top; delete fo.metrics.tap_p6;
+    await setViewByHand(fo, 'DTL'); const nf = gdFO('first');
+    toast(nf ? '앞/뒤를 바꿨어요 — 다른 영상에서 잴게요' : '뒤에서 찍은 영상으로 바꿨어요'); gdSub('');
+  };
   await gdTapStart(fo, () => gdSub('ok'));
 }
 
