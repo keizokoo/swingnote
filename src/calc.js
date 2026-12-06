@@ -181,6 +181,24 @@ const GC = (() => {
     Object.keys(R).forEach(k => { if (k === 'uMap') return; if (String(uR[k] || '') > String(uL[k] || '')) { out[k] = R[k]; uMap[k] = uR[k]; } });
     out.uMap = uMap; return out;
   }
+  // 촬영 방향 판별(2026-12-06-h): 어드레스 무렵 '어깨 폭·골반 폭(화면 가로)' ÷ '몸통 길이'.
+  // 앞에서(FO) 찍으면 어깨·골반이 옆으로 벌어져 보이고(약 0.6 이상), 뒤에서(DTL) 찍으면 겹쳐 보여 작다(약 0.35 이하).
+  // 짝 영상 2개는 서로 비교해 큰 쪽 = 앞(가장 확실). 혼자일 때 기준값 0.6/0.35는 임시값(실제 영상 모이면 재조정).
+  function viewScore(frames, address, fps, W, H){
+    fps = fps || 30; W = W || 1; H = H || 1;
+    const n = (frames || []).length, a = isNum(address) ? address : 0, out = [];
+    const take = (lo, hi) => { for (let i = Math.max(0, lo); i <= Math.min(n - 1, hi); i++) { const f = frames[i], l = f && f.lm; if (!l || !l[24]) continue;
+      const sh = Math.abs(l[11][0] - l[12][0]) * W, hp = Math.abs(l[23][0] - l[24][0]) * W;
+      const tx = ((l[11][0] + l[12][0]) - (l[23][0] + l[24][0])) / 2 * W, ty = ((l[11][1] + l[12][1]) - (l[23][1] + l[24][1])) / 2 * H, t = Math.hypot(tx, ty);
+      if (t > 0) out.push((sh + hp) / 2 / t); } };
+    take(a - Math.round(0.5 * fps), a + Math.round(0.25 * fps));
+    if (out.length < 3) take(0, Math.round(n * 0.3));
+    return out.length ? Math.round(median(out) * 1000) / 1000 : NaN;
+  }
+  // 짝 2개: 점수 차가 0.08 이상이면 [첫째, 둘째] 방향, 애매하면 null
+  function pairView(a, b){ if (!isNum(a) || !isNum(b) || Math.abs(a - b) < 0.08) return null; return a > b ? ['FO', 'DTL'] : ['DTL', 'FO']; }
+  // 혼자: 확실할 때만 방향, 애매하면 ''(기존 값 유지)
+  function soloView(s){ return !isNum(s) ? '' : s >= 0.6 ? 'FO' : s <= 0.35 ? 'DTL' : ''; }
   // QED_20251022120747045_15753.mp4 → 2025-10-22 12:07
   function parseName(name){
     const m = /(20\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?/.exec(name || '');
@@ -189,7 +207,7 @@ const GC = (() => {
     // stamp(초 단위)가 같으면 같은 스윙을 다른 각도에서 찍은 '짝 영상'(QED는 뒤쪽·정면 2개를 내보냄)
     return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, source: src, stamp: m[1] + m[2] + m[3] + m[4] + m[5] + (m[6] || '') };
   }
-  return { LM, median, interp, median3, meanK, detectPhases, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName };
+  return { LM, median, interp, median3, meanK, detectPhases, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;
