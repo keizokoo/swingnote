@@ -48,12 +48,12 @@ eq('설정 병합: 키별 최신', (({ ai, hand }) => ({ ai, hand }))(GC.mergeCf
 eq('QED 파일 이름', GC.parseName('QED_20251022120747045_15753.mp4'), { date: '2025-10-22', time: '12:07', source: 'QED', stamp: '20251022120747' });
 eq('짝 영상: 같은 초(…120747)는 같은 stamp', GC.parseName('QED_20251022120747324_06819.mp4').stamp === GC.parseName('QED_20251022120747045_15753.mp4').stamp, true);
 // 10) 단계 추출(합성 곡선, 손계산): 0~19 어드레스 0.6 → 29~32 톱 정지(0.3) → 37 임팩트 0.6 → 38~ 피니시 0.35
-//   톱 = 정지 구간 29~32의 3/4 지점 = 29+round(0.75×3)=31 / P5·P6 = 0.3+0.3×(0.25·0.35) 넘는 첫 프레임 34(0.42)
+//   톱 = 정지 구간 29~32의 3/4 지점 = 29+round(0.75×3)=31 / P6 = 0.3+0.3×0.35 넘는 첫 프레임 34(0.42), P5도 34였지만(예전 버그: 같은 프레임) 최소 간격 1 → 33 (2026-12-06-i)
 //   어드레스 = 0.591 이상인 마지막 프레임 19 − 6 = 13 / 피니시 = 정지 시작 47(임팩트+10) + 10 = 57
 const wy = [], en = [];
 for (let i = 0; i < 60; i++) { wy.push(i < 20 ? 0.6 : i < 30 ? 0.6 - 0.03 * (i - 19) : i < 33 ? 0.3 : i < 38 ? 0.3 + 0.06 * (i - 32) : 0.35); en.push(i >= 20 && i <= 40 ? 0.02 : 0.001); }
 const ph = GC.detectPhases(wy, en, 30);
-eq('합성: 어드레스 13 / 톱 31 / P5 34 / P6 34 / 임팩트 37 / 피니시 57', [ph.address, ph.top, ph.p5, ph.p6, ph.impact, ph.finish], [13, 31, 34, 34, 37, 57]);
+eq('합성: 어드레스 13 / 톱 31 / P5 33 / P6 34 / 임팩트 37 / 피니시 57', [ph.address, ph.top, ph.p5, ph.p6, ph.impact, ph.finish], [13, 31, 33, 34, 37, 57]);
 // 11) 실제 영상에서 뽑은 손목 높이·움직임량(test/fixtures/series.json)으로 단계 추출 — 기준값은 프레임을 눈으로 확인해 정함(docs/verify_phases_*.png)
 //   QED A(30fps): 톱 70 · 임팩트 79 · 피니시 110 (±2프레임) / GDR 1·2(120fps): 톱 약 205~211 · 임팩트 241 / 242 · 피니시 자세 잡힌 구간(±8프레임 = 30fps의 ±2와 같은 시간)
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'series.json'), 'utf8'));
@@ -81,4 +81,41 @@ const within = (name, got, exp, tol) => { const ok = Math.abs(got - exp) <= tol;
   eq('짝 비교: (뒤, 앞) 순서로 넣어도 [DTL, FO]', GC.pairView(sD, sF), ['DTL', 'FO']);
   eq('짝 비교: 차이 0.08 미만이면 판단 안 함', GC.pairView(0.5, 0.45), null);
   eq('혼자: 0.708=FO / 0.146=DTL / 0.45=애매', [GC.soloView(sF), GC.soloView(sD), GC.soloView(0.45)], ['FO', 'DTL', '']); }
+// 13) [2026-12-06-i] 단계 순서·P5↔P6 최소 간격·신뢰도 — 120fps에서 손이 25%·35% 높이를 한 프레임에 지나가면 예전엔 P5 = P6(f206), 신뢰도 100%
+{ const wy = [], en = []; for (let i = 0; i < 400; i++) { wy.push(i < 100 ? 0.6 : i < 160 ? 0.6 - 0.4 * (i - 99) / 60 : i < 204 ? 0.2 : i < 206 ? 0.22 : i < 212 ? 0.5 + 0.02 * (i - 206) : 0.3); en.push(i >= 100 && i <= 230 ? 0.02 : 0.001); }
+  const r = GC.detectPhases(wy, en, 120, { gap: 3 });
+  eq('120fps 겹침: P6 206 · P5는 간격 3 → 203', [r.p5, r.p6], [203, 206]);
+  eq('겹침을 고쳤으면 신뢰도 낮춤(1 × 0.6 = 0.6) + 사유 1개', [r.conf, r.issues.length], [0.6, 1]);
+  const r30 = GC.detectPhases(wy.filter((_, i) => i % 4 === 0), en.filter((_, i) => i % 4 === 0), 30, { gap: 1 });
+  eq('30fps 간격 1: P5 < P6 < 임팩트', r30.p5 < r30.p6 && r30.p6 < r30.impact, true); }
+eq('순서 점검: 정상', GC.phaseIssues({ address: 1, top: 5, p5: 7, p6: 10, impact: 12, finish: 20 }, 3), []);
+eq('순서 점검: P5=P6 같은 프레임', GC.phaseIssues({ address: 1, top: 5, p5: 9, p6: 9, impact: 12, finish: 20 }, 3), ['P5·P6 같은 프레임(f9)']);
+eq('순서 점검: 역전 + 간격', GC.phaseIssues({ address: 1, top: 8, p5: 7, p6: 9, impact: 12, finish: 20 }, 3), ['톱(f8)가 P5(f7)보다 뒤', 'P5↔P6 간격 2프레임(최소 3)']);
+// P6 허벅지 기준: 트레일 골반 0.55 · 무릎 0.75 → 0.55 + 0.1×0.20 = 0.57 넘는 첫 프레임(리드손목 0.2 + 0.05×(i−30)) → i = 38(0.60)
+{ const n = 60, wy = [], en = [], lead = [], hip = [], knee = [];
+  for (let i = 0; i < n; i++) { const y = i < 20 ? 0.6 : i < 30 ? 0.6 - 0.04 * (i - 19) : i < 33 ? 0.2 : i < 42 ? 0.2 + 0.05 * (i - 32) : 0.4; wy.push(y); lead.push(y); hip.push(0.55); knee.push(0.75); en.push(i >= 20 && i <= 42 ? 0.02 : 0.001); }
+  const base = GC.detectPhases(wy, en, 30, { gap: 1 }), r = GC.detectPhases(wy, en, 30, { gap: 1, lead, hip, knee, p6Thigh: 0.1 });
+  eq('허벅지 기준 P6 = f40(0.60 ≥ 0.57 처음, 32+8)', [base.p6, r.p6], [base.p6, 40]);
+  eq('두 기준 차이 ' + (40 - base.p6) + '프레임 > 0.1초(3프레임)면 수동 확인', r.issues.some(x => /두 기준/.test(x)), Math.abs(40 - base.p6) > 3);
+  const lw = lead.slice(); const r2 = GC.detectPhases(wy, en, 30, { gap: 1, lead: lw, hip, knee, vis: lead.map(() => 0.3) });
+  eq('리드손목 인식 30% → 불확실 사유', r2.issues.some(x => /불확실/.test(x)), true); }
+// 14) P6 검증(샤프트 수평 ±20°): 그립(0.5,0.5)→헤드(0.7,0.45), 640×720 → dx 128, dy −36 → atan(36/128) = 15.71° 통과
+near('샤프트 기울기 15.71°', GC.shaftTilt([0.5, 0.5], [0.7, 0.45], 640, 720).deg, 15.71);
+eq('±20° 안 → 통과', GC.p6Check(GC.shaftTilt([0.5, 0.5], [0.7, 0.45], 640, 720), 20).ok, true);
+eq('헤드가 위로 45° → 덜 내려옴 → ▶', GC.p6Check(GC.shaftTilt([0.5, 0.5], [0.6, 0.4111], 640, 720), 20).dir, 'next');
+eq('헤드가 아래로 → 지나침 → ◀', GC.p6Check(GC.shaftTilt([0.5, 0.5], [0.55, 0.7], 640, 720), 20).dir, 'prev');
+// 15) 목표 판정(참고 기본값): 머리 좌우 ≤5 🟢 ≤7.5 🟡 / 머리 높이 ≥ −1 🟢 ≥ −2.5 🟡
+{ const hx = { type: 'max', good: 5, warn: 7.5 }, hy = { type: 'min', good: -1, warn: -2.5 };
+  eq('머리 좌우 −4.9/6/8 → g/y/r', [GC.metricState(-4.9, hx), GC.metricState(6, hx), GC.metricState(8, hx)], ['g', 'y', 'r']);
+  eq('머리 높이 +3(내려감)/−2/−3 → g/y/r', [GC.metricState(3, hy), GC.metricState(-2, hy), GC.metricState(-3, hy)], ['g', 'y', 'r']);
+  eq('값 없음 → ⚪(u)', GC.metricState(NaN, hx), 'u'); }
+// 16) 내 평균 대비: 지난 5회 평균 20 → 이번 15 = 좋아짐(−5), 22 = 비슷(±3), 4회뿐이면 표시 안 함
+eq('평균 대비 좋아짐', GC.trend(15, [18, 20, 22, 20, 20], 5, 3).state, 'better');
+eq('평균 대비 비슷', GC.trend(22, [18, 20, 22, 20, 20], 5, 3).state, 'same');
+eq('4회뿐 → null', GC.trend(15, [18, 20, 22, 20], 5, 3), null);
+eq('급변: 회전 31° 차이 ≥ 30', [GC.jump(100, 69, 30), GC.jump(100, 75, 30)], [true, false]);
+// 17) 베스트 후보 점수: (🟢 1 + 🟡 0.5)/2(⚪ 제외) + 캐스팅 평균보다 4° 적음 +0.2 = 0.95 / 캐스팅 5회 미만이면 가감 없이 0.75
+near('후보 점수', GC.candScore(['g', 'y', 'u'], { diff: -4 }), 0.95, 0.001);
+near('캐스팅 기록 부족 → 가감 없음', GC.candScore(['g', 'y', 'u'], null), 0.75, 0.001);
+eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })), true);
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

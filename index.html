@@ -134,6 +134,16 @@ table.m td:first-child,table.m th:first-child{text-align:left;color:var(--text-d
 table.m th{font-size:12px;color:var(--text-faint);font-weight:600}
 .big{font-family:var(--font-display);font-size:30px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .delta-up{color:var(--c-warn)}.delta-down{color:var(--c-good)}
+/* 2026-12-06-i 상단 요약·판정 4단계·돋보기 */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.sum>div{background:var(--panel-alt);border-radius:10px;padding:6px 8px;min-width:0}
+.sum .k{font-size:11px;color:var(--text-dim)}
+.sum .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum .d{font-size:11px;color:var(--text-dim)}
+.st-badge{font-size:11px;margin-left:4px;white-space:nowrap}
+.ref2d{font-size:10.5px;padding:1px 6px;margin-left:4px}
+.stage canvas.tapmag{position:absolute;top:52px;width:36%;height:auto;aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;background:#000}
+.cand{border:1px solid var(--c-bonus);}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kv>div{background:var(--panel-alt);border-radius:12px;padding:10px}
 .kv .k{font-size:11.5px;color:var(--text-dim)}
@@ -301,6 +311,7 @@ input[type=range]{width:100%;height:36px}
         <div class="grow"><b>내 스윙 영상</b> <span class="faint" id="an-count"></span></div>
         <select id="an-filter-club" class="btn sm" aria-label="클럽 거르기"></select>
       </div>
+      <div id="an-cand"></div>
       <div class="vlist" id="an-list"></div>
     </div>
 
@@ -311,29 +322,34 @@ input[type=range]{width:100%;height:36px}
         <button class="chip" id="an-pair" hidden>↔ 짝 영상</button>
         <button class="chip" id="an-best">☆ 베스트</button>
       </div>
+      <div class="sum" id="an-sum"></div>
       <div class="stage" id="stage">
         <canvas id="stage-cv" width="640" height="720"></canvas>
         <span class="badge" id="stage-badge"></span>
         <div class="tapguide" id="tap-guide" hidden></div>
+        <canvas class="tapmag" id="tap-mag" width="200" height="200" hidden></canvas>
       </div>
       <div class="finfo"><span id="f-info">—</span><span id="f-err" class="faint">30fps · ±1프레임(33ms) 오차</span></div>
       <div id="an-progress" hidden><div class="prog"><i id="an-prog-bar"></i></div><div class="hint" id="an-prog-text"></div></div>
       <div class="phases" id="phase-strip"></div>
       <p class="hint" id="phase-note"></p>
+      <div class="row" id="phase-chk" hidden style="margin:-2px 0 8px"><span class="chip warn">⚠ 수동 확인 필요</span><span class="hint grow" id="phase-chk-why"></span><button class="btn sm" id="phase-ok-btn">단계 확인했어요</button></div>
 
       <div class="card" id="card-metrics">
         <h3>📏 자동 측정 <span class="r" id="m-cmp-label"></span></h3>
         <div class="kv" id="m-kv"></div>
-        <p class="hint">광각 렌즈·2D 화면이라 절대값은 ±15% 정도 흔들려요. <b>지난번 대비 변화</b>를 먼저 보세요.</p>
+        <p class="hint">🟢 목표 안 · 🟡 개선 여지 · 🔴 목표 이탈 · ⚪ 판정 불가(측정 불안정). 목표는 설정 → 판정 설정의 <b>참고 기본값</b>(바꿀 수 있어요). <b>2D 참고치</b>는 숫자만 보여 드려요(광각·2D라 ±15% 흔들림). 카드 아래 “지난번 대비”는 보조 정보예요.</p>
       </div>
 
       <div class="card" id="card-tap">
         <h3>📐 2탭 각도(캐스팅 지표)</h3>
-        <p class="hint">정면(FO) 영상의 정지 화면에서 <b>① 그립 끝 → ② 클럽 헤드</b>를 탭하면, 자세 인식의 왼어깨와 이어 <b>왼팔-샤프트 사잇각</b>을 재요. 톱과 P6 두 곳을 재면 각도 손실 = 캐스팅 지표.</p>
+        <p class="hint">정면(FO) 영상의 정지 화면에서 <b>① 그립 끝 → ② 클럽 헤드</b>를 탭하면(누른 채 움직이면 돋보기, 찍은 점은 끌어서 미세 조정), 자세 인식의 리드어깨와 이어 각도를 재요.</p>
+        <p class="hint" id="tap-def"><b>각도 정의</b>: 왼어깨–그립 끝–클럽 헤드 사잇각(꼭짓점 = 그립 끝), 일직선 = 180°. 작을수록 손목 각이 살아 있어요.</p>
         <div class="kv">
           <div><div class="k">톱</div><div class="v" id="tap-top-v">—</div><button class="btn sm wide" id="tap-top-btn">톱에서 재기</button></div>
           <div><div class="k">P6</div><div class="v" id="tap-p6-v">—</div><button class="btn sm wide" id="tap-p6-btn">P6에서 재기</button></div>
         </div>
+        <div class="ai-box hold" id="tap-p6chk" hidden></div>
         <div class="ai-box hold" id="tap-warn" hidden></div>
         <div style="margin-top:10px"><div class="k hint">캐스팅 지표(톱→P6 각도 손실)</div><div class="big" id="cast-v">—</div><div id="cast-d" class="hint"></div></div>
       </div>
@@ -364,8 +380,8 @@ input[type=range]{width:100%;height:36px}
         <div id="ai-out"></div>
         <div class="row" style="margin-top:8px">
           <button class="btn sm primary" id="ai-run">AI 코칭 받기(시연)</button>
-          <button class="btn sm" id="ai-run-bad">어긋난 응답 시험</button>
-          <button class="btn sm ghost" id="ai-payload-btn">보낼 내용 보기</button>
+          <button class="btn sm" id="ai-run-bad" hidden>어긋난 응답 시험</button>
+          <button class="btn sm ghost" id="ai-payload-btn" hidden>보낼 내용 보기</button>
         </div>
         <pre class="json" id="ai-payload" hidden></pre>
       </div>
@@ -420,6 +436,21 @@ input[type=range]{width:100%;height:36px}
         <label class="f">상체 길이(cm, 머리 이동 환산용)<input type="number" id="st-torso" inputmode="numeric"></label>
         <label class="f">기본 클럽<select id="st-club"></select></label>
       </div>
+    </div>
+    <div class="card">
+      <h3>📐 판정 설정 <span class="r">참고 기본값</span></h3>
+      <p class="hint">실제 영상으로 검증한 값이 아니라 <b>참고 기본값</b>이에요. 내 기준에 맞게 바꿔 쓰세요(백업·다른 기기에 같이 저장돼요).</p>
+      <div class="grid2">
+        <label class="f">머리 좌우 이동 🟢 이하(cm, 기본 5)<input type="number" step="0.5" inputmode="decimal" id="st-t-hdx-g"></label>
+        <label class="f">머리 좌우 이동 🟡 이하(cm, 기본 7.5)<input type="number" step="0.5" inputmode="decimal" id="st-t-hdx-w"></label>
+        <label class="f">머리 높이 변화 🟢 이상(cm, 기본 −1 · −면 일어섬)<input type="number" step="0.5" inputmode="decimal" id="st-t-hdy-g"></label>
+        <label class="f">머리 높이 변화 🟡 이상(cm, 기본 −2.5)<input type="number" step="0.5" inputmode="decimal" id="st-t-hdy-w"></label>
+        <label class="f">P6 샤프트 허용(수평 ±°, 기본 20)<input type="number" step="1" inputmode="numeric" id="st-p6tol"></label>
+        <label class="f">P5↔P6 최소 간격 30fps(프레임, 기본 1)<input type="number" step="1" inputmode="numeric" id="st-gap30"></label>
+        <label class="f">P5↔P6 최소 간격 120fps(프레임, 기본 3)<input type="number" step="1" inputmode="numeric" id="st-gap120"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="st-judge-reset">참고 기본값으로</button></div>
+      <label class="switch"><span>개발자 모드(AI 시험 버튼·보낼 내용 보기)</span><input type="checkbox" id="st-dev"></label>
     </div>
     <div class="card">
       <h3>📲 폰에 설치</h3>
@@ -516,9 +547,11 @@ const GC = (() => {
   // 규칙: ①손이 가장 빨리 내려오는 프레임 = 다운스윙 ②그 뒤 0.27초 안 손이 가장 낮은 곳 = 임팩트 무렵
   // ③그 앞 0.85초 안 손이 가장 높은 곳 근처 정지 구간의 3/4 지점 = 톱 ④톱→임팩트 높이차 25%/35% 지점 = P5/P6
   // ⑤톱 앞에서 손이 어드레스 높이를 벗어나기 직전 - 0.2초 = 어드레스 ⑥임팩트 0.33초 뒤 몸이 멈춘 가장 긴 구간에서, 멈춘 뒤 0.33초(자세가 완전히 잡힌 때) = 피니시
-  function detectPhases(wyRaw, energyRaw, fps){
-    fps = fps || 30;
-    const n = wyRaw.length, notes = [];
+  // opt(2026-12-06-i, 없으면 예전과 같음): { gap: P5↔P6 최소 간격(프레임), topWin: 톱을 리드손목 최고점 ±몇 프레임 안으로(0=끔),
+  //   lead: 리드손목 높이[], hip: 트레일 골반 높이[], knee: 트레일 무릎 높이[], vis: 리드손목 인식 확률[], p6Thigh: 골반→무릎 사이 몇 % 지점에 처음 닿으면 P6 }
+  function detectPhases(wyRaw, energyRaw, fps, opt){
+    fps = fps || 30; opt = opt || {};
+    const n = wyRaw.length, notes = [], issues = [];
     // 고속 촬영(GDR 120fps 등): 프레임 간격이 짧아 한 프레임 차이가 작으므로 창 크기를 fps/30배로 넓힌다(30fps는 예전과 동일)
     const h = Math.max(1, Math.round(fps / 30));
     const s = h > 1 ? medianK(interp(wyRaw), h) : median3(interp(wyRaw));
@@ -540,9 +573,37 @@ const GC = (() => {
       while (a - 1 >= lo && r[a - 1] <= lim) a--; while (z + 1 <= k && r[z + 1] <= lim) z++;
       top = a + Math.round(0.75 * (z - a)); topY = r[top]; }
     if (amp < 0.05) notes.push('손 높이 변화가 작아 신뢰도 낮음');
-    let p5 = impact, p6 = impact;
+    // [2026-12-06-i] 톱 = 리드손목이 가장 높은 프레임 ±topWin 안(설정값, 0이면 끔). 고속 촬영은 톱에서 손이 0.3초 가까이 거의 같은 높이라
+    // '가장 높은 한 프레임'이 흔들림으로 정해져서(GDR 2: 최고점 f172 vs 눈으로 확인한 톱 f208) 기본값을 끔으로 둔다.
+    const topWin = isNum(opt.topWin) ? opt.topWin : 0;
+    if (topWin > 0) {
+      const lead = opt.lead && opt.lead.some(isNum) ? (h > 1 ? medianK(interp(opt.lead), Math.round(h / 2)) : interp(opt.lead)) : r;
+      const pk = argExt(lead, k - Math.round(0.85 * fps), k, (a, b) => a < b);
+      if (pk >= 0 && Math.abs(top - pk) > topWin) { top = pk + Math.sign(top - pk) * topWin; topY = r[top]; notes.push(`톱을 리드손목 최고점(f${pk}) ±${topWin} 안으로 맞춤`); }
+    }
+    let p5 = -1, p6 = -1;
     for (let i = top + 1; i <= impact; i++) if (s[i] >= topY + 0.25 * amp) { p5 = i; break; }
     for (let i = top + 1; i <= impact; i++) if (s[i] >= topY + 0.35 * amp) { p6 = i; break; }
+    if (p5 < 0 || p6 < 0) issues.push('P5·P6 높이 기준을 못 찾음');
+    if (p6 < 0) p6 = impact - 1; if (p5 < 0) p5 = p6 - 1;
+    // [2026-12-06-i] P6 후보 = 다운스윙 중 리드손목이 트레일 골반~무릎 사이 상단(허벅지 높이)에 처음 닿은 프레임. 클럽은 자동으로 못 찾으므로 '후보'.
+    // 골반·무릎·손목 인식이 있을 때만 쓰고, 높이 비율(35%) 기준과 0.1초 넘게 다르면 '수동 확인'으로 돌린다.
+    const L = opt.lead && opt.lead.some(isNum) ? interp(opt.lead) : null, HP = opt.hip && opt.hip.some(isNum) ? interp(opt.hip) : null, KN = opt.knee && opt.knee.some(isNum) ? interp(opt.knee) : null;
+    if (L && HP && KN) {
+      const hipY = median(HP.slice(top, impact + 1)), kneeY = median(KN.slice(top, impact + 1));
+      if (isNum(hipY) && isNum(kneeY) && kneeY > hipY) {
+        const lim = hipY + (isNum(opt.p6Thigh) ? opt.p6Thigh : 0.1) * (kneeY - hipY), Ls = h > 1 ? medianK(L, Math.round(h / 2)) : L;
+        let q = -1; for (let i = top + 1; i <= impact; i++) if (Ls[i] >= lim) { q = i; break; }
+        if (q < 0) issues.push('리드손목이 허벅지 높이에 닿는 프레임을 못 찾음(높이 비율 기준 사용)');
+        else { if (Math.abs(q - p6) > Math.round(0.1 * fps)) issues.push(`P6 두 기준이 다름(허벅지 f${q} / 높이 비율 f${p6})`); p6 = q; }
+      } else issues.push('골반·무릎 위치가 이상해 P6 허벅지 기준을 못 씀');
+    }
+    // [2026-12-06-i] 순서 강제: 톱 < P5 < P6 < 임팩트, P5↔P6 최소 간격(fps별 설정값). 예전엔 120fps에서 두 기준(25%·35%)을 같은 프레임에 넘어 P5 = P6이 될 수 있었음.
+    const gap = Math.max(1, isNum(opt.gap) ? Math.round(opt.gap) : Math.max(1, Math.round(fps / 40)));
+    p6 = Math.min(p6, impact - 1);
+    if (p5 > p6 - gap) { issues.push(`P5·P6가 ${p5 >= p6 ? '같은 프레임' : '너무 가까움'}(f${p5}/f${p6}) → P5를 f${p6 - gap}로 앞당김`); p5 = p6 - gap; }
+    if (p5 <= top) { p5 = top + 1; if (p6 - p5 < gap) p6 = Math.min(impact - 1, p5 + gap); }
+    if (isNum(opt.vis && opt.vis[top]) && opt.vis[top] < 0.5 || isNum(opt.vis && opt.vis[p6]) && opt.vis[p6] < 0.5) issues.push('톱·P6에서 리드손목 인식이 불확실');
     const addrY = median(s.slice(0, Math.max(5, Math.round(top * 0.5))));
     let ta = 0;
     for (let i = top; i >= 0; i--) if (s[i] >= addrY - 0.03 * (addrY - topY)) { ta = i; break; }
@@ -571,8 +632,56 @@ const GC = (() => {
         finish = Math.min(z, i0 + Math.round(0.33 * fps)); bestLen = z - i0 + 1; }
     }
     if (!bestLen) notes.push('피니시 정지 구간 없음 — 임팩트+1초로 대체');
-    const conf = Math.max(0, Math.min(1, amp / 0.15)) * (bestLen ? 1 : 0.8);
-    return { ok: true, address, top, p5, p6, impact, finish, conf: +conf.toFixed(2), notes };
+    const ph = { address, top, p5, p6, impact, finish };
+    phaseIssues(ph, gap).forEach(x => issues.push(x));
+    // 신뢰도: 손 높이 변화량 × 피니시 정지 구간 × (중복·역전·인식 불확실이 있으면 낮춤). 예전엔 순서가 틀려도 100%로 나왔음.
+    const conf = Math.max(0, Math.min(1, amp / 0.15)) * (bestLen ? 1 : 0.8) * Math.pow(0.6, Math.min(2, issues.length));
+    return Object.assign({ ok: true }, ph, { conf: +conf.toFixed(2), notes, issues, gap });
+  }
+  // 단계 순서 점검(자동·수동 모두): 어드레스 < 톱 < P5 < P6 < 임팩트 < 피니시, 같은 프레임 금지, P5↔P6 최소 간격
+  const PH_KEYS = ['address', 'top', 'p5', 'p6', 'impact', 'finish'], PH_NAME = { address: '어드레스', top: '톱', p5: 'P5', p6: 'P6', impact: '임팩트', finish: '피니시' };
+  function phaseIssues(ph, gap){
+    if (!ph) return ['단계 없음'];
+    const out = [];
+    for (let i = 1; i < PH_KEYS.length; i++) { const a = ph[PH_KEYS[i - 1]], b = ph[PH_KEYS[i]];
+      if (!isNum(a) || !isNum(b)) { out.push(PH_NAME[PH_KEYS[i]] + ' 프레임 없음'); continue; }
+      if (a === b) out.push(`${PH_NAME[PH_KEYS[i - 1]]}·${PH_NAME[PH_KEYS[i]]} 같은 프레임(f${a})`);
+      else if (a > b) out.push(`${PH_NAME[PH_KEYS[i - 1]]}(f${a})가 ${PH_NAME[PH_KEYS[i]]}(f${b})보다 뒤`); }
+    if (isNum(ph.p5) && isNum(ph.p6) && ph.p6 > ph.p5 && ph.p6 - ph.p5 < (gap || 1)) out.push(`P5↔P6 간격 ${ph.p6 - ph.p5}프레임(최소 ${gap})`);
+    return out;
+  }
+  // 샤프트(그립 끝→헤드) 기울기: 수평에서 몇 도(0~90), 헤드가 그립보다 위인지. 화면 비율(w,h) 보정.
+  function shaftTilt(grip, head, w, h){
+    const dx = (head[0] - grip[0]) * (w || 1), dy = (head[1] - grip[1]) * (h || 1);
+    if (!dx && !dy) return null;
+    return { deg: Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI, headAbove: dy < 0 };
+  }
+  // P6 검증: 샤프트가 수평 ±tol° 밖이면 P6가 아닐 수 있음. 헤드가 위 = 아직 덜 내려옴 → ▶(다음 프레임), 아래 = 지나침 → ◀
+  function p6Check(tilt, tol){
+    if (!tilt) return null; tol = isNum(tol) ? tol : 20;
+    return tilt.deg <= tol ? { ok: true, deg: tilt.deg } : { ok: false, deg: tilt.deg, dir: tilt.headAbove ? 'next' : 'prev' };
+  }
+  // 목표 판정(신뢰도와 별개): t = { type: 'max', good, warn }(|값| ≤ good 🟢, ≤ warn 🟡, 넘으면 🔴) 또는 { type: 'min', good, warn }(값 ≥ good 🟢, ≥ warn 🟡)
+  function metricState(v, t){
+    if (!isNum(v) || !t) return 'u';
+    if (t.type === 'min') return v >= t.good ? 'g' : v >= t.warn ? 'y' : 'r';
+    const a = Math.abs(v); return a <= t.good ? 'g' : a <= t.warn ? 'y' : 'r';
+  }
+  // 내 최근 평균 대비(작을수록 좋은 값): hist = 신뢰도 있는 지난 측정값(최근 순). minN개 미만이면 null(숫자만 표시)
+  function trend(cur, hist, minN, band, last){
+    const h = (hist || []).filter(isNum).slice(0, last || 10);
+    if (!isNum(cur) || h.length < (minN || 5)) return null;
+    const avg = h.reduce((s, x) => s + x, 0) / h.length, d = cur - avg;
+    return { avg, n: h.length, diff: d, state: Math.abs(d) <= (isNum(band) ? band : 3) ? 'same' : d < 0 ? 'better' : 'worse' };
+  }
+  // 직전 대비 급변(오류로 단정하지 않고 ⚪ 처리용)
+  const jump = (cur, prev, lim) => isNum(cur) && isNum(prev) && Math.abs(cur - prev) >= lim;
+  // 베스트 후보 점수: 판정 가능한 A 지표 평균(🟢1·🟡0.5·🔴0, ⚪ 제외) + 캐스팅 가감(내 평균보다 1° 적게 풀리면 +0.05, 최대 ±0.5).
+  // 캐스팅 기록이 5회 미만이면 가감 없음(손해도 이득도 없게). A 지표가 하나도 없으면 NaN(후보 아님)
+  function candScore(states, castTr){
+    const v = (states || []).filter(s => s === 'g' || s === 'y' || s === 'r').map(s => s === 'g' ? 1 : s === 'y' ? 0.5 : 0);
+    if (!v.length) return NaN;
+    return v.reduce((s, x) => s + x, 0) / v.length + (castTr && isNum(castTr.diff) ? Math.max(-0.5, Math.min(0.5, -castTr.diff * 0.05)) : 0);
   }
 
   // 손목 평균 높이와 프레임별 움직임량(주요 13점 평균 이동거리)
@@ -583,14 +692,17 @@ const GC = (() => {
     const imp = r1.impact * step, a = Math.min(imp - Math.round(0.9 * fps), r1.top * step - Math.round(0.1 * fps));
     return [Math.max(0, a), Math.min(n - 1, imp + Math.round(0.15 * fps))];
   }
-  function seriesFrom(poses){
-    const idx = [0, 11, 12, 13, 14, 15, 16, 23, 24];
+  // hand(2026-12-06-i): 'R'(기본) = 리드손목 왼쪽(15)·트레일 골반/무릎 오른쪽(24/26), 'L'은 좌우 반전
+  function seriesFrom(poses, hand){
+    const idx = [0, 11, 12, 13, 14, 15, 16, 23, 24], H = hand === 'L' ? { wr: 16, hp: 23, kn: 25 } : { wr: 15, hp: 24, kn: 26 };
     const wy = poses.map(p => p && p.lm ? (p.lm[15][1] + p.lm[16][1]) / 2 : null);
+    const at = (k, j) => poses.map(p => p && p.lm && p.lm[k] && isNum(p.lm[k][j]) ? p.lm[k][j] : null);
+    const lead = at(H.wr, 1), hip = at(H.hp, 1), knee = at(H.kn, 1), vis = at(H.wr, 2);
     const en = poses.map((p, i) => {
       const q = poses[i - 1]; if (!p || !p.lm || !q || !q.lm) return null;
       return idx.reduce((s, k) => s + Math.hypot(p.lm[k][0] - q.lm[k][0], p.lm[k][1] - q.lm[k][1]), 0) / idx.length;
     });
-    return { wy, en };
+    return { wy, en, lead, hip, knee, vis };
   }
 
   // 각도: 꼭짓점 v에서 a, b로 향하는 두 선의 사잇각(도). 화면 비율(w,h) 보정.
@@ -638,7 +750,7 @@ const GC = (() => {
     m = m || {}; ball = ball || {};
     const c = [];
     const add = (id, score, why) => { if (score > 0) c.push({ id, score: +score.toFixed(2), why }); };
-    if (isNum(m.castLoss)) add('casting', (m.castLoss - 15) / 15, `톱→P6 팔-샤프트 각이 ${m.castLoss.toFixed(0)}° 풀림(기준 15°)`);
+    if (isNum(m.castLoss)) add('casting', (m.castLoss - 15) / 15, `톱→P6 팔-샤프트 각이 ${m.castLoss.toFixed(0)}° 풀림(임시 기준 15°)`);
     if (isNum(ball.sideSpin)) add('slice', (ball.sideSpin - 500) / 500, `사이드스핀 R${ball.sideSpin.toFixed(0)}rpm(기준 500)`);
     if (isNum(ball.faceOpen)) add('slice', (ball.faceOpen - 3) / 3, `페이스 ${ball.faceOpen.toFixed(1)}° 열림(기준 3°)`);
     // 아래 기준값(4·5·12cm)은 시연용 가정값 — 광각·2D라 실제 영상이 10개 이상 모이면 다시 맞춘다
@@ -698,14 +810,14 @@ const GC = (() => {
     // stamp(초 단위)가 같으면 같은 스윙을 다른 각도에서 찍은 '짝 영상'(QED는 뒤쪽·정면 2개를 내보냄)
     return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, source: src, stamp: m[1] + m[2] + m[3] + m[4] + m[5] + (m[6] || '') };
   }
-  return { LM, median, interp, median3, meanK, detectPhases, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  return { LM, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 </script>
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -776,6 +888,9 @@ const DRILLS = {
 const K = { srv: 'swn_server_v1', palette: 'swn_palette_v1', cfg: 'swn_cfg_v1', an: 'swn_analyses_v1', ky: 'swn_keys_v1', chk: 'swn_drillchk_v1', theme: 'swn_theme_v1' };
 const CFG_DEF = {
   hand: 'R', model: 'full', torsoCm: 50, ai: true, wake: true, club: '7I',
+  // 2026-12-06-i 단계 추출·판정 설정(참고 기본값 — 실제 영상 10개 이상 모이면 다시 맞춤). fps별 값은 가장 가까운 fps 칸을 씀
+  phaseGap: { 30: 1, 120: 3 }, topWin: { 30: 3, 120: 0 }, p6Thigh: 0.1, p6Tol: 20,
+  targets: { headDx: { type: 'max', good: 5, warn: 7.5 }, headDy: { type: 'min', good: -1, warn: -2.5 } }, dev: false,
   sources: { QED: { fps: 30, view: 'DTL', lens: '광각', checked: true }, GDR: { fps: 120, view: 'DTL', lens: '일반', checked: true }, UDR: { fps: 30, view: 'DTL', lens: '미확인', checked: false }, '기타': { fps: 30, view: 'DTL', lens: '—', checked: false } }
 };
 function loadJ(k, def){ try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
@@ -902,6 +1017,7 @@ async function renderAnalyze(){
   fc.innerHTML = '<option value="">모든 클럽</option>' + CLUBS.map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
   const list = anLive().filter(r => !cur || r.club === cur).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   $('an-count').textContent = list.length + '개';
+  renderCand(cur || (list.find(r => r.status === 'done') || {}).club || CFG.club);
   if (!list.length) { $('an-list').innerHTML = '<div class="empty"><span class="ico">🏌️</span>QED·GDR·UDR에서 받은 스윙 영상을<br>아래 <b>＋ 영상 불러오기</b>로 넣어 보세요.<br><span class="hint">촬영은 하지 않아요. 영상은 이 기기에만 저장돼요.</span></div>'; return; }
   $('an-list').innerHTML = list.map(r => `<div class="vcard" data-open="${r.id}">
       <img data-thumb="${r.id}" alt="">
@@ -909,6 +1025,36 @@ async function renderAnalyze(){
       <div class="m">${esc(r.source)} · ${r.view === 'FO' ? '정면' : '뒤쪽'} ${r.best ? '<span class="chip bonus">⭐ 베스트</span>' : ''} ${r.status === 'done' ? '<span class="chip good">분석됨</span>' : '<span class="chip">분석 전</span>'} ${r.hasVideo ? '' : '<span class="chip">원본 지움</span>'}${pairOf(r) ? '<span class="chip on">↔ 짝</span>' : ''}</div>
       <div class="m">${isNum(r.metrics.castLoss) && r.view === 'FO' ? '캐스팅 ' + (r.metrics.castLoss > 0 ? '+' : '') + r.metrics.castLoss.toFixed(0) + '° · ' : ''}${isNum(r.metrics.headCm) ? '머리 ' + r.metrics.headCm.toFixed(1) + 'cm' : ''}</div></div></div>`).join('');
   for (const r of list) { const b = await IDB.get('imgs', r.id + ':top').catch(() => null); const el = document.querySelector(`[data-thumb="${r.id}"]`); if (b && el) el.src = URL.createObjectURL(b); }
+}
+
+
+/* ===== 베스트 후보 추천(2026-12-06-i): 키프레임 신뢰 스윙만, A 지표 목표 근접도 + 캐스팅(내 평균 대비). ⚪ 제외. 볼 데이터는 표시만(점수 X).
+   사용자가 [베스트로 지정]을 눌러야 지정 — 기존 베스트는 자동으로 바꾸거나 지우지 않음 ===== */
+let candHide = '';
+function bestCand(club){
+  const pool = anLive().filter(r => r.club === club && r.status === 'done' && kfState(r).ok).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const by = new Map(); pool.forEach(r => { const k = r.stamp || r.id, c = by.get(k); if (!c || (r.view === 'FO' && c.view !== 'FO')) by.set(k, r); }); // 짝 영상 = 한 스윙(정면 우선)
+  const sw = [...by.values()].filter(r => !r.best && !(pairOf(r) || {}).best).slice(0, 20);
+  if (by.size < 3) return null;
+  const out = sw.map(r => { const hi = headInfo(r), ct = castTrends(r), sc = GC.candScore([hi.dx.st, hi.dy.st], ct.loss); return { r, hi, ct, sc }; }).filter(x => isNum(x.sc)).sort((a, b) => b.sc - a.sc);
+  return out[0] || null;
+}
+function renderCand(club){
+  const el = $('an-cand'), c = bestCand(club);
+  if (!c || candHide === c.r.id) { el.innerHTML = ''; return; }
+  const { r, hi, ct } = c, why = [];
+  const g = [hi.dx.st === 'g' ? `머리 좌우 ${Math.abs(hi.dx.v).toFixed(1)}cm` : '', hi.dy.st === 'g' ? `머리 높이 ${(hi.dy.v > 0 ? '+' : '') + hi.dy.v.toFixed(1)}cm` : ''].filter(Boolean);
+  if (g.length) why.push('🟢 ' + g.join(' · ') + ' — 목표 안');
+  if (ct.loss && ct.loss.diff < 0) why.push(`캐스팅 손실 ${ct.c.loss.toFixed(0)}° — 내 평균(${ct.loss.avg.toFixed(0)}°)보다 ${(-ct.loss.diff).toFixed(0)}° 적음`);
+  if (!why.length) why.push('같은 클럽 스윙 중 판정 지표가 목표에 가장 가까워요');
+  const b = r.ball || {}, bl = [isNum(b.speed) ? `볼스피드 ${b.speed}m/s` : '', isNum(b.hla) ? `방향 ${b.hla > 0 ? 'R' : b.hla < 0 ? 'L' : ''}${Math.abs(b.hla)}°` : isNum(b.offline) ? `좌우 ${b.offline > 0 ? 'R' : b.offline < 0 ? 'L' : ''}${Math.abs(b.offline)}m` : ''].filter(Boolean).join(' · ');
+  el.innerHTML = `<div class="card cand"><h3>⭐ 베스트 후보 <span class="r">${esc(club)}</span></h3>
+    <div class="t"><b>${esc(r.date)} ${esc(r.time)}</b> · ${esc(r.source)} ${r.view === 'FO' ? '정면' : '뒤쪽'}</div>
+    ${why.slice(0, 2).map(x => `<div class="hint">${x}</div>`).join('')}${bl ? `<div class="hint">볼 데이터(점수엔 안 넣음): ${esc(bl)}</div>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="cand-open">열어 보기</button><button class="btn sm primary" id="cand-ok">⭐ 베스트로 지정</button><button class="btn sm ghost" id="cand-x">다음에</button></div></div>`;
+  $('cand-open').onclick = () => openDetail(r.id);
+  $('cand-ok').onclick = () => { if (!confirm(`${r.date} ${r.time} 스윙을 베스트로 지정할까요?\n지금 베스트는 그대로 둬요.`)) return; r.best = true; touch(r); renderAnalyze(); toast('⭐ 베스트로 지정했어요'); };
+  $('cand-x').onclick = () => { candHide = r.id; el.innerHTML = ''; };
 }
 
 /* ===== 1-3. 분석 화면(Det) ===== */
@@ -941,14 +1087,18 @@ function renderDetail(){
   const pr = pairOf(r); $('an-pair').hidden = !pr; if (pr) $('an-pair').textContent = '↔ 짝 ' + (pr.view === 'FO' ? '정면' : '뒤쪽');
   $('an-best').textContent = r.best ? '⭐ 베스트' : '☆ 베스트'; $('an-best').className = 'chip' + (r.best ? ' bonus' : '');
   $('f-err').textContent = `${r.fps}fps · ±1프레임(${Math.round(1000 / r.fps)}ms) 오차`;
+  const kf = kfState(r);
   $('phase-strip').innerHTML = PHASES.map(p => {
     const f = r.phases ? r.phases[p.k] : null, moved = r.phases && r.auto && r.auto[p.k] !== f;
-    return `<button class="ph-btn ${Det.phase === p.k ? 'on' : ''} ${moved ? 'moved' : ''}" data-ph="${p.k}">${Det.imgs[p.k] ? `<img src="${Det.imgs[p.k]}" alt="">` : '<img alt="">'}<span>${p.label}<br><b class="mono">${f == null ? '—' : 'f' + f}</b></span></button>`;
+    return `<button class="ph-btn ${Det.phase === p.k ? 'on' : ''} ${moved ? 'moved' : ''}" data-ph="${p.k}">${Det.imgs[p.k] ? `<img src="${Det.imgs[p.k]}" alt="">` : '<img alt="">'}<span>${p.label}${p.k === 'p6' && r.phases && kf.p6Cand ? ' 후보' : ''}<br><b class="mono">${f == null ? '—' : 'f' + f}</b></span></button>`;
   }).join('');
-  const notes = r.phases ? [`자동 추출 신뢰도 ${Math.round((r.conf || 0) * 100)}%`].concat(r.notes || []) : [];
+  // 2026-12-06-i: 신뢰도에 중복·역전·인식 불확실을 반영(예전엔 틀려도 100%). P6는 클럽을 자동으로 못 찾아 '후보'
+  const notes = r.phases ? [`자동 추출 신뢰도 ${Math.round(kf.conf * 100)}%`].concat(r.notes || [], kf.p6Cand ? ['P6는 손 위치로 고른 후보 — 샤프트가 수평인지 사진으로 확인'] : []) : [];
+  $('phase-chk').hidden = !r.phases || r.status !== 'done' || kf.ok;
+  $('phase-chk-why').textContent = kf.issues.join(' · ');
   if (r.phases && r.auto && PHASES.some(p => r.auto[p.k] !== r.phases[p.k])) notes.push('주황 글자 = 직접 고친 단계(자동 값: ' + PHASES.filter(p => r.auto[p.k] !== r.phases[p.k]).map(p => p.label + ' f' + r.auto[p.k]).join(', ') + ')');
   $('phase-note').textContent = notes.join(' · ');
-  renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
+  renderSummary(); renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
 }
 
 /* 프레임 그리기(영상이 있으면 영상, 없으면 키프레임 이미지) + 뼈대 + 탭 점 */
@@ -974,6 +1124,7 @@ async function drawFrame(i){
   // 저장된 2탭 측정선
   ['top', 'p6'].forEach(k => { const t = r.metrics['tap_' + k]; if (t && t.f === i) drawTapLines(ctx, t.sh, t.grip, t.head, t.deg); });
   if (Det.tap && Det.tap.pts.length) Det.tap.pts.forEach(p => { ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--violet').trim() || '#7C5CFC'; ctx.beginPath(); ctx.arc(p[0] * cv.width, p[1] * cv.height, 9, 0, 7); ctx.fill(); });
+  cv.style.touchAction = Det.tap || tapsOnFrame().length ? 'none' : ''; // 탭·끌기 중엔 화면이 스크롤되지 않게
   const ph = PHASES.find(p => r.phases && r.phases[p.k] === i);
   $('stage-badge').textContent = `f${i}${ph ? ' · ' + ph.label : ''}`;
   $('f-info').textContent = `프레임 ${i + 1} / ${r.nFrames || '?'} · ${(i / r.fps).toFixed(2)}초`;
@@ -1028,12 +1179,13 @@ async function analyze(rec){
       if (win) { total = done + (win[1] - win[0] + 1) - Math.ceil((win[1] - win[0] + 1) / step); for (let i = win[0]; i <= win[1]; i++) await detectAt(i); }
     }
     for (let i = 0; i < n; i++) if (frames[i] === 0) frames[i] = null;
-    let s = GC.seriesFrom(frames), ph = GC.detectPhases(s.wy, s.en, rec.fps);
+    let s = GC.seriesFrom(frames, CFG.hand), ph = GC.detectPhases(s.wy, s.en, rec.fps, phOpt(rec.fps, s));
     if (step > 1 && ph.ok) { for (const p of PHASES) await detectAt(ph[p.k]); for (let i = 0; i < n; i++) if (frames[i] === 0) frames[i] = null; } // 측정에 쓰는 단계 프레임은 꼭 인식
     Det.poses = frames; await IDB.put('poses', rec.id, { frames });
     rec.w = v.videoWidth; rec.h = v.videoHeight;
-    if (!ph.ok) { txt.textContent = '자동 추출 실패: ' + ph.notes.join(', ') + ' — ◀ ▶로 직접 지정해 주세요.'; rec.phases = rec.phases || { address: 0, top: Math.round(n * .55), p5: Math.round(n * .6), p6: Math.round(n * .62), impact: Math.round(n * .65), finish: n - 1 }; }
-    else { rec.phases = {}; PHASES.forEach(p => { rec.phases[p.k] = ph[p.k]; }); rec.conf = ph.conf; rec.notes = ph.notes; }
+    if (!ph.ok) { txt.textContent = '자동 추출 실패: ' + ph.notes.join(', ') + ' — ◀ ▶로 직접 지정해 주세요.'; rec.phases = rec.phases || { address: 0, top: Math.round(n * .55), p5: Math.round(n * .6), p6: Math.round(n * .62), impact: Math.round(n * .65), finish: n - 1 }; rec.conf = 0; rec.issues = ['자동 추출 실패']; }
+    else { rec.phases = {}; PHASES.forEach(p => { rec.phases[p.k] = ph[p.k]; }); rec.conf = ph.conf; rec.notes = ph.notes; rec.issues = ph.issues || []; }
+    delete rec.phaseOk; // 다시 추출하면 '단계 확인했어요'도 다시
     rec.auto = Object.assign({}, rec.phases); rec.model = CFG.model;
     rec.viewScore = GC.viewScore(frames, rec.phases.address, rec.fps, rec.w, rec.h); const vfix = autoView(rec);
     txt.textContent = '키프레임 6장 저장 중…'; await captureKeyframes(rec); computeMetrics(rec); rec.status = 'done'; touch(rec);
@@ -1060,10 +1212,11 @@ function computeMetrics(rec){
   const P = Det.poses, ph = rec.phases, m = rec.metrics = rec.metrics || {};
   if (!P || !ph) return;
   const A = P[ph.address], T = P[ph.top], I = P[ph.impact], W = rec.w || 640, H = rec.h || 720;
-  ['headCm', 'headDxCm', 'headDyCm', 'headMaxCm', 'shTop', 'hipTop', 'xFactor', 'hipImpactOpen', 'leadArmTop', 'handOutCm'].forEach(k => delete m[k]);
+  ['headCm', 'headDxCm', 'headDyCm', 'headMaxCm', 'headVis', 'shTop', 'hipTop', 'xFactor', 'hipImpactOpen', 'leadArmTop', 'handOutCm'].forEach(k => delete m[k]);
   if (A && A.lm && I && I.lm) {
     const hm = GC.headMove(A.lm, I.lm, W, H, CFG.torsoCm);
     if (hm) { m.headCm = hm.cm; m.headDxCm = hm.dxCm; m.headDyCm = hm.dyCm; }
+    m.headVis = Math.min(isNum(A.lm[0][2]) ? A.lm[0][2] : 1, isNum(I.lm[0][2]) ? I.lm[0][2] : 1); // 코 인식 확률(낮으면 머리 판정 ⚪)
     let mx = 0; for (let i = ph.address; i <= ph.impact; i++) { const q = P[i]; if (q && q.lm) { const h2 = GC.headMove(A.lm, q.lm, W, H, CFG.torsoCm); if (h2 && h2.cm > mx) mx = h2.cm; } } m.headMaxCm = mx;
     if (rec.view !== 'FO') { // 뒤쪽 화면: 손이 공 쪽으로 나간 거리(생크 단서). 공 쪽 = 어드레스 때 골반→손 방향
       const hx = q => (q.lm[15][0] + q.lm[16][0]) / 2, hipx = (A.lm[23][0] + A.lm[24][0]) / 2, dir = Math.sign(hx(A) - hipx) || 1;
@@ -1078,6 +1231,7 @@ function computeMetrics(rec){
 }
 const MET = [
   { k: 'headCm', label: '머리 이동(어드→임팩트)', u: 'cm', d: 1, good: 'low' },
+  { k: 'headDxCm', label: '머리 좌우 이동', u: 'cm', d: 1, good: 'low', abs: true },
   { k: 'headDyCm', label: '머리 높이 변화(+내려감)', u: 'cm', d: 1, good: 'low', abs: true },
   { k: 'shTop', label: '어깨 회전(톱)', u: '°', d: 0, good: 'high' },
   { k: 'hipTop', label: '골반 회전(톱)', u: '°', d: 0 },
@@ -1137,8 +1291,76 @@ function renderMetrics(){
   const r = Det.rec, m = r.metrics || {}, pv = prevOf(r);
   $('m-cmp-label').textContent = pv ? `지난번: ${pv.date} ${pv.time}` : '같은 클럽 지난 기록 없음';
   if (r.status !== 'done') { $('m-kv').innerHTML = '<div class="hint" style="grid-column:1/-1">분석 후 표시돼요.</div>'; return; }
-  const lead = CFG.hand === 'L' ? '오른팔' : '왼팔';
-  $('m-kv').innerHTML = MET.filter(x => x.k !== 'castLoss').map(x => `<div><div class="k">${x.label.replace('왼팔', lead)}</div><div class="v">${fmt(m[x.k], x.d)}<small>${x.u}</small></div><div class="d">${pv ? deltaHtml(m[x.k], pv.metrics[x.k], x) : ''}</div></div>`).join('');
+  const lead = CFG.hand === 'L' ? '오른팔' : '왼팔', hi = headInfo(r), M = k => MET.find(x => x.k === k);
+  // A 판정 지표(🟢🟡🔴⚪) → B 2D 참고치(숫자 + 배지, 신호등 없음). '지난번 대비'는 카드 아래 보조 정보
+  const aCell = (x, info, sign, own) => `<div><div class="k">${x.label}</div><div class="v">${ST_ICON[info.st]} ${isNum(info.v) ? (sign ? (info.v > 0 ? '+' : '') + info.v.toFixed(x.d) : Math.abs(info.v).toFixed(x.d)) : '—'}<small>${x.u}</small></div><div class="d">${info.why ? '<span class="faint">' + esc(info.why) + '</span><br>' : ''}${pv && own && info.st !== 'u' ? deltaHtml(info.v, (pv.metrics || {})[x.k], x) : ''}</div></div>`;
+  const bCell = x => { const st = refState(r, x.k); return `<div><div class="k">${x.label.replace('왼팔', lead)}${st.u ? '' : '<span class="chip ref2d">2D 참고치</span>'}</div><div class="v">${st.u ? '⚪ ' : ''}${fmt(m[x.k], x.d)}<small>${x.u}</small></div><div class="d">${st.u ? '<span class="faint">' + esc(st.why) + '</span><br>' : ''}${pv ? deltaHtml(m[x.k], (pv.metrics || {})[x.k], x) : ''}</div></div>`; };
+  $('m-kv').innerHTML = aCell(M('headDxCm'), hi.dx, false, foOf(r) === r) + aCell(M('headDyCm'), hi.dy, true, true) + ['shTop', 'hipTop', 'xFactor', 'hipImpactOpen', 'leadArmTop'].map(k => bCell(M(k))).join('');
+}
+
+
+/* ===== 2026-12-06-i 키프레임 신뢰도 · 판정 4단계(🟢🟡🔴⚪) · 캐스팅 '내 평균 대비' — 신뢰도와 목표 판정은 따로 계산 ===== */
+function pickFps(o, fps){ const ks = Object.keys(o || {}).map(Number).filter(isFinite); if (!ks.length) return undefined; ks.sort((a, b) => Math.abs(a - fps) - Math.abs(b - fps)); return o[ks[0]]; }
+const phGap = fps => Math.max(1, Math.round(+pickFps(CFG.phaseGap || CFG_DEF.phaseGap, fps || 30) || 1));
+function phOpt(fps, s){ return { gap: phGap(fps), topWin: Math.max(0, +pickFps(CFG.topWin || CFG_DEF.topWin, fps || 30) || 0), p6Thigh: isNum(CFG.p6Thigh) ? CFG.p6Thigh : 0.1, lead: s && s.lead, hip: s && s.hip, knee: s && s.knee, vis: s && s.vis }; }
+const ST_ICON = { g: '🟢', y: '🟡', r: '🔴', u: '⚪' };
+// 키프레임 신뢰도: 지금 단계 값의 순서·중복은 매번 점검 + 자동 추출 때의 사유·신뢰도. 톱·P6를 직접 고쳤거나 [단계 확인했어요]를 누르면 자동 사유는 풀어 줌
+function kfState(r){
+  if (!r || !r.phases || r.status !== 'done') return { ok: false, issues: ['분석 전'], conf: 0, confirmed: false };
+  const gap = phGap(r.fps), ord = GC.phaseIssues(r.phases, gap), autoOrd = r.auto ? GC.phaseIssues(r.auto, gap) : [];
+  const moved = k => !!(r.auto && r.auto[k] !== r.phases[k]), confirmed = !!r.phaseOk || (moved('top') && moved('p6'));
+  const auto = confirmed ? [] : (r.issues || []).filter(x => !autoOrd.includes(x));
+  const conf = (isNum(r.conf) ? r.conf : 0) * Math.pow(0.6, Math.min(2, ord.length));
+  const low = !confirmed && !auto.length && !ord.length && conf < 0.6 ? ['자동 추출 신뢰도 낮음'] : [];
+  return { ok: !ord.length && (confirmed || (!auto.length && conf >= 0.6)), issues: ord.concat(auto, low), conf, confirmed, p6Cand: !(confirmed || moved('p6')) };
+}
+const foOf = r => r && r.view === 'FO' ? r : (pairOf(r) && pairOf(r).view === 'FO' ? pairOf(r) : null);
+function prevSameView(r){ return anLive().filter(x => x.id !== r.id && x.club === r.club && x.view === r.view && x.status === 'done' && (x.date + x.time) < (r.date + r.time)).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0]; }
+// 캐스팅(정면 영상 기준): 톱·P6 2탭 + 키프레임 신뢰 + 2탭한 프레임이 지금 톱·P6와 같음 + P6 샤프트 수평 ±허용 안
+function p6Chk(r){ const q = (r.metrics || {}).tap_p6; return q && q.grip && q.head ? GC.p6Check(GC.shaftTilt(q.grip, q.head, r.w || 640, r.h || 720), isNum(CFG.p6Tol) ? CFG.p6Tol : 20) : null; }
+function castInfo(r){
+  const m = (r && r.metrics) || {}, t = m.tap_top, q = m.tap_p6, o = { p6: q ? q.deg : NaN, loss: m.castLoss, rel: false, why: '' };
+  if (!r) { o.why = '정면 영상 없음'; return o; }
+  if (!t || !q) { o.why = '톱·P6 2탭 필요'; return o; }
+  const ck = p6Chk(r);
+  if (!kfState(r).ok) o.why = '키프레임 확인 필요';
+  else if (q.f !== r.phases.p6 || t.f !== r.phases.top) o.why = '2탭 뒤 톱/P6 프레임이 바뀜 — 다시 재세요';
+  else if (ck && !ck.ok && !q.keep) o.why = `P6 샤프트가 수평에서 ${ck.deg.toFixed(0)}° 벗어남`;
+  else o.rel = true;
+  return o;
+}
+function castTrends(r){
+  const fo = foOf(r), c = castInfo(fo);
+  const h = fo ? anLive().filter(x => x.id !== fo.id && x.club === fo.club && x.view === 'FO' && x.status === 'done' && (x.date + x.time) < (fo.date + fo.time)).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).map(castInfo).filter(x => x.rel) : [];
+  return { c, n: h.length, p6: c.rel ? GC.trend(c.p6, h.map(x => x.p6), 5, 3) : null, loss: c.rel ? GC.trend(c.loss, h.map(x => x.loss), 5, 3) : null };
+}
+const TR_TXT = { better: '좋아짐', same: '비슷', worse: '나빠짐' };
+function trTxt(tr, n){ return tr ? `내 평균 ${tr.avg.toFixed(0)}°(${tr.n}회) 대비 <b class="${tr.state === 'better' ? 'delta-down' : tr.state === 'worse' ? 'delta-up' : ''}">${TR_TXT[tr.state]}</b>` : `기록 ${Math.min(n, 5)}/5회 — 5회부터 내 평균과 비교`; }
+// A 판정 지표: 머리 좌우(정면 영상) · 머리 높이(이 영상)
+function headInfo(r){
+  const T = Object.assign({}, CFG_DEF.targets, CFG.targets || {}), fo = foOf(r);
+  const why = x => { if (!x) return '정면 영상 없음'; if (!kfState(x).ok) return '키프레임 확인 필요'; const v = (x.metrics || {}).headVis; return isNum(v) && v < 0.5 ? '머리(코) 인식 불확실' : ''; };
+  const mk = (src, key, t) => { const w = why(src), v = src && (src.metrics || {})[key]; return w || !isNum(v) ? { v, st: 'u', why: w || '값 없음' } : { v, st: GC.metricState(v, t), why: '' }; };
+  return { dx: mk(fo, 'headDxCm', T.headDx), dy: mk(r, 'headDyCm', T.headDy) };
+}
+// B 2D 참고치: 숫자만. 직전(같은 클럽·같은 방향) 대비 급변(회전 ±30°, 팔 ±40°)이면 ⚪ + 프레임 확인 안내
+const REF2D = { shTop: 30, hipTop: 30, xFactor: 30, hipImpactOpen: 30, leadArmTop: 40 };
+function refState(r, k){
+  if (!kfState(r).ok) return { u: true, why: '키프레임 확인 필요' };
+  const pv = prevSameView(r);
+  return pv && GC.jump((r.metrics || {})[k], (pv.metrics || {})[k], REF2D[k]) ? { u: true, why: '직전 대비 급변 — 탑/P6 프레임을 확인하세요' } : { u: false };
+}
+function renderSummary(){
+  const r = Det.rec, el = $('an-sum'); if (!r || r.status !== 'done') { el.innerHTML = ''; return; }
+  const kf = kfState(r), ct = castTrends(r), hi = headInfo(r), c = ct.c;
+  const cv = (v, sign) => isNum(v) ? (sign && v > 0 ? '+' : '') + v.toFixed(0) + '°' : '—';
+  const tile = (k, v, d) => `<div><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d || ''}</div></div>`;
+  const hv = (x, sign) => ST_ICON[x.st] + ' ' + (isNum(x.v) ? (sign && x.v > 0 ? '+' : '') + (sign ? x.v : Math.abs(x.v)).toFixed(1) + 'cm' : '—');
+  el.innerHTML = tile('키프레임', kf.ok ? '✓ 확인됨' : '⚠ 확인 필요', kf.ok ? '' : '아래 단계 사진 확인')
+    + tile('P6 각도', c.rel ? cv(c.p6) : (isNum(c.p6) ? '⚪ ' + cv(c.p6) : '—'), c.rel ? (ct.p6 ? TR_TXT[ct.p6.state] + '(내 평균 대비)' : `숫자만 · ${Math.min(ct.n, 5)}/5회`) : esc(c.why))
+    + tile('톱→P6 손실', c.rel ? cv(c.loss, true) : (isNum(c.loss) ? '⚪ ' + cv(c.loss, true) : '—'), c.rel ? (ct.loss ? TR_TXT[ct.loss.state] + '(내 평균 대비)' : `숫자만 · ${Math.min(ct.n, 5)}/5회`) : '')
+    + tile('머리 좌우', hv(hi.dx), esc(hi.dx.why)) + tile('머리 높이', hv(hi.dy, true), hi.dy.why ? esc(hi.dy.why) : '+내려감 / −일어섬')
+    + tile('판정 기준', '참고 기본값', '설정에서 수정');
 }
 
 /* ===== 2탭 각도 ===== */
@@ -1148,9 +1370,21 @@ function renderTap(){
   $('tap-p6-v').textContent = m.tap_p6 ? m.tap_p6.deg.toFixed(0) + '°' : '—';
   const cl = m.castLoss;
   $('cast-v').textContent = isNum(cl) ? (cl > 0 ? '+' : '') + cl.toFixed(0) + '°' : '—';
-  const d = pv && isNum(pv.metrics.castLoss) && isNum(cl) ? deltaHtml(cl, pv.metrics.castLoss, MET[7]) : '';
- if (Det.rec.view !== 'FO' && isNum(cl)) $('cast-v').textContent += ' (참고용)';
-  $('cast-d').innerHTML = (d ? '<b style="font-size:17px">' + d + '</b><br>' : '') + (isNum(cl) ? (cl >= 15 ? '톱에서 만든 각이 P6 전에 많이 풀렸어요(캐스팅 쪽).' : '각을 잘 유지했어요.') : '톱·P6 두 곳을 재면 표시돼요.');
+  const d = pv && isNum(pv.metrics.castLoss) && isNum(cl) ? deltaHtml(cl, pv.metrics.castLoss, MET.find(x => x.k === 'castLoss')) : '';
+  if (Det.rec.view !== 'FO' && isNum(cl)) $('cast-v').textContent += ' (참고용)';
+  // 2026-12-06-i: 고정 기준(15° 등)으로 좋다/나쁘다를 말하지 않음 → 신뢰도 있는 측정 5회부터 '내 평균 대비', 그 전엔 숫자만
+  const ct = castTrends(Det.rec), ci = ct.c;
+  $('tap-def').innerHTML = `<b>각도 정의</b>: ${CFG.hand === 'L' ? '오른어깨' : '왼어깨'}–그립 끝–클럽 헤드 사잇각(꼭짓점 = 그립 끝), 일직선 = 180°. 작을수록 손목 각이 살아 있어요. 캐스팅 지표 = P6 각 − 톱 각(+면 풀림).`;
+  $('cast-d').innerHTML = (isNum(cl) ? (ci.rel ? `P6 각도: ${trTxt(ct.p6, ct.n)}<br>톱→P6 손실: ${trTxt(ct.loss, ct.n)}` : `⚪ 판정 불가 — ${esc(ci.why)}`) : '톱·P6 두 곳을 재면 표시돼요.') + (d ? '<br><span class="faint">' + d + '</span>' : '');
+  // P6 검증: 2탭 샤프트가 수평 ±허용 밖이면 이 프레임이 P6가 아닐 수 있음
+  const ck = Det.rec.view === 'FO' ? p6Chk(Det.rec) : null, pc = $('tap-p6chk'), q6 = m.tap_p6;
+  pc.hidden = !(ck && !ck.ok);
+  if (!pc.hidden) {
+    pc.innerHTML = `⚠️ <b>이 프레임은 P6가 아닐 수 있어요.</b> 샤프트가 수평에서 <b>${ck.deg.toFixed(0)}°</b> 벗어났어요(허용 ±${isNum(CFG.p6Tol) ? CFG.p6Tol : 20}°). 앞/뒤 프레임을 확인하세요 — 추천: <b>${ck.dir === 'next' ? '▶ 뒤로(헤드가 아직 위)' : '◀ 앞으로(헤드가 이미 아래)'}</b>
+      <div class="row" style="margin-top:6px"><button class="btn sm" id="p6-go">${ck.dir === 'next' ? '▶ 다음 프레임 보기' : '◀ 앞 프레임 보기'}</button><button class="btn sm ghost" id="p6-keep">${q6 && q6.keep ? '✓ 이대로 쓰는 중' : '이 프레임이 맞아요'}</button></div>`;
+    $('p6-go').onclick = async () => { Det.phase = 'p6'; Det.tap = null; await drawFrame(Det.rec.phases.p6 + (ck.dir === 'next' ? 1 : -1)); renderDetail(); $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('◀ ▶로 샤프트가 수평인 프레임을 찾고 "이 프레임 = P6" → P6에서 다시 재기'); };
+    $('p6-keep').onclick = () => { if (!q6) return; q6.keep = !q6.keep; touch(Det.rec); renderDetail(); };
+  }
   const pr = pairOf(Det.rec), w = $('tap-warn');
   w.hidden = Det.rec.view === 'FO';
   if (!w.hidden) w.innerHTML = '⚠️ <b>뒤쪽(DTL) 영상</b>은 톱에서 샤프트가 화면 안쪽으로 누워 거의 안 보이고, P6 각도도 원근 때문에 작게 찍혀요. <b>캐스팅 각도는 정면 영상에서 재세요.</b>' + (pr && pr.view === 'FO' ? `<br>짝 정면 영상 값: <b>${isNum(pr.metrics.castLoss) ? (pr.metrics.castLoss > 0 ? '+' : '') + pr.metrics.castLoss.toFixed(0) + '°' : '아직 안 잼'}</b> <button class="btn sm" id="tap-open-pair">정면 영상에서 재기</button>` : '');
@@ -1168,7 +1402,7 @@ async function startTap(phase){
 async function onStageTap(ev){
   if (!Det.tap) return;
   const rc = $('stage-cv').getBoundingClientRect();
-  const pt = [r4((ev.clientX - rc.left) / rc.width), r4((ev.clientY - rc.top) / rc.height)];
+  const cl01 = v => Math.max(0, Math.min(1, v)), pt = [r4(cl01((ev.clientX - rc.left) / rc.width)), r4(cl01((ev.clientY - rc.top) / rc.height))];
   Det.tap.pts.push(pt);
   const P = Det.poses && Det.poses[Det.frame], L = leadIdx();
   const need = P && P.lm ? 2 : 3;
@@ -1176,10 +1410,52 @@ async function onStageTap(ev){
     const [grip, head] = Det.tap.pts, sh = need === 3 ? Det.tap.pts[2] : [P.lm[L.sh][0], P.lm[L.sh][1]];
     const deg = GC.angleAt(grip, sh, head, Det.rec.w || 640, Det.rec.h || 720);
     Det.rec.metrics['tap_' + Det.tap.phase] = { deg, grip, head, sh, f: Det.frame };
-    Det.tap = null; computeMetrics(Det.rec); touch(Det.rec); toast('팔-샤프트 사잇각 ' + deg.toFixed(0) + '°');
+    const ph = Det.tap.phase; Det.tap = null; computeMetrics(Det.rec); tapCast(); touch(Det.rec);
+    const ck = ph === 'p6' && Det.rec.view === 'FO' ? p6Chk(Det.rec) : null;
+    toast('팔-샤프트 사잇각 ' + deg.toFixed(0) + '°' + (ck && !ck.ok ? ` · 샤프트가 수평에서 ${ck.deg.toFixed(0)}° 벗어남 — P6 프레임 확인` : ''), ck && !ck.ok ? 3500 : 0);
   }
-  await drawFrame(Det.frame); renderTap(); renderMetrics(); renderAI();
+  await drawFrame(Det.frame); renderTap(); renderMetrics(); renderSummary(); renderAI();
 }
+const tapCast = () => { const m = Det.rec.metrics; m.castLoss = GC.castingLoss(m.tap_top && m.tap_top.deg, m.tap_p6 && m.tap_p6.deg); }; // 자세 기록이 없어도 캐스팅 지표는 갱신
+/* 정밀 탭(2026-12-06-i): 누르는 동안 돋보기(약 2.5배)를 보여 주고 손을 뗀 자리에 점을 찍음. 찍은 점(그립 끝·헤드)은 끌어서 미세 조정 */
+const TapUI = { mode: null, drag: null, moved: false, raf: 0 };
+function stagePt(ev){ const rc = $('stage-cv').getBoundingClientRect(); return { nx: Math.max(0, Math.min(1, (ev.clientX - rc.left) / rc.width)), ny: Math.max(0, Math.min(1, (ev.clientY - rc.top) / rc.height)), rc }; }
+function drawMag(nx, ny){
+  const cv = $('stage-cv'), mg = $('tap-mag'), c = mg.getContext('2d'), s = 80, x = nx * cv.width, y = ny * cv.height;
+  mg.hidden = false; mg.style.left = nx > 0.5 ? '8px' : ''; mg.style.right = nx > 0.5 ? '' : '8px';
+  c.fillStyle = '#000'; c.fillRect(0, 0, 200, 200); c.drawImage(cv, x - s / 2, y - s / 2, s, s, 0, 0, 200, 200);
+  c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(100, 80); c.lineTo(100, 120); c.moveTo(80, 100); c.lineTo(120, 100); c.stroke();
+}
+function tapsOnFrame(){ const m = (Det.rec && Det.rec.metrics) || {}; return ['top', 'p6'].map(k => ({ k, t: m['tap_' + k] })).filter(x => x.t && x.t.f === Det.frame && x.t.grip && x.t.head && x.t.sh); }
+function tapRecalc(t){ t.deg = GC.angleAt(t.grip, t.sh, t.head, Det.rec.w || 640, Det.rec.h || 720); tapCast(); }
+function stageDown(ev){
+  if (!Det.rec || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+  const p = stagePt(ev);
+  if (Det.tap) TapUI.mode = 'tap';
+  else { // 찍은 점 근처(28px 안)를 누르면 끌어서 고치기
+    let best = null;
+    tapsOnFrame().forEach(({ k, t }) => ['grip', 'head'].forEach(w => { const d = Math.hypot((t[w][0] - p.nx) * p.rc.width, (t[w][1] - p.ny) * p.rc.height); if (d < 28 && (!best || d < best.d)) best = { k, w, d }; }));
+    if (!best) return; TapUI.mode = 'drag'; TapUI.drag = best; TapUI.moved = false;
+  }
+  try { $('stage-cv').setPointerCapture(ev.pointerId); } catch (e) { /* 지원 안 하면 무시 */ }
+  ev.preventDefault(); drawMag(p.nx, p.ny);
+}
+function stageMove(ev){
+  if (!TapUI.mode) return; ev.preventDefault();
+  const p = stagePt(ev);
+  if (TapUI.mode === 'drag') { const t = Det.rec.metrics['tap_' + TapUI.drag.k]; t[TapUI.drag.w] = [r4(p.nx), r4(p.ny)]; TapUI.moved = true; tapRecalc(t); }
+  if (TapUI.raf) return;
+  TapUI.raf = requestAnimationFrame(async () => { if (TapUI.mode === 'drag') await drawFrame(Det.frame); TapUI.raf = 0; if (TapUI.mode) drawMag(p.nx, p.ny); });
+}
+async function stageUp(ev){
+  const mode = TapUI.mode, dr = TapUI.drag; TapUI.mode = null; TapUI.drag = null; $('tap-mag').hidden = true;
+  if (mode === 'tap') await onStageTap(ev);
+  else if (mode === 'drag' && TapUI.moved && dr) {
+    const t = Det.rec.metrics['tap_' + dr.k]; tapRecalc(t); computeMetrics(Det.rec); tapCast(); touch(Det.rec);
+    await drawFrame(Det.frame); renderTap(); renderMetrics(); renderSummary(); renderAI(); toast((dr.k === 'top' ? '톱' : 'P6') + ' 각도 ' + t.deg.toFixed(0) + '°로 고쳤어요');
+  }
+}
+function stageCancel(){ TapUI.mode = null; TapUI.drag = null; $('tap-mag').hidden = true; }
 
 /* ===== 볼 데이터 ===== */
 const BALL_F = { speed: 'ball-speed', launch: 'ball-launch', backSpin: 'ball-back', sideSpin: 'ball-side', faceOpen: 'ball-face', hla: 'ball-hla', spinAxis: 'ball-axis', carry: 'ball-carry', total: 'ball-total', offline: 'ball-offline', apex: 'ball-apex' };
@@ -1247,7 +1523,8 @@ function renderAI(){
   $('ai-judge').innerHTML = '<div class="hint"><b>측정값 판정</b>: ' + (cands.length ? cands.map(x => `<span class="chip ${x.score >= 0.5 ? 'warn' : ''}">${DRILLS[x.id].name} ${x.score.toFixed(1)}</span> <span class="faint">${esc(x.why)}</span>`).join('<br>') : '뚜렷한 증상 없음(측정값·2탭·볼 데이터가 늘수록 정확해져요)') + '</div>';
   $('ai-run').disabled = $('ai-run-bad').disabled = !CFG.ai || r.status !== 'done';
   $('ai-state-chip').textContent = !CFG.ai ? 'AI 꺼짐' : serverOn() ? 'Gemini 연결' : '시연(가짜 응답)';
-  $('ai-run').textContent = serverOn() ? 'AI 코칭 받기' : 'AI 코칭 받기(시연)'; $('ai-run-bad').style.display = serverOn() ? 'none' : '';
+  $('ai-run').textContent = serverOn() ? 'AI 코칭 받기' : 'AI 코칭 받기(시연)';
+  $('ai-run-bad').hidden = !CFG.dev || serverOn(); $('ai-payload-btn').hidden = !CFG.dev; if (!CFG.dev) $('ai-payload').hidden = true; // 시험 버튼은 설정 → 개발자 모드에서만
   if (!CFG.ai) { $('ai-out').innerHTML = '<div class="ai-box">AI 코칭이 꺼져 있어요(설정). 위 측정값 판정만 써요.</div>'; return; }
   const a = r.ai; if (!a) { $('ai-out').innerHTML = `<p class="hint">영상 대신 키프레임 6장 + 측정값(+볼 데이터)만 보내요.${serverOn() ? '' : ' 서버를 연결하기 전이라 지금은 가짜 응답으로 화면만 보여 드려요.'}</p>`; return; }
   const cs = GC.consistency(a.res.symptom, cands), d = DRILLS[a.res.symptom];
@@ -1257,7 +1534,7 @@ function renderAI(){
     ${cs.state === 'hold' ? `<p class="hint">AI는 <b>${d ? d.name : esc(a.res.symptom)}</b>(이)라고 했지만 측정값과 어긋나서 결과를 쓰지 않아요. 영상·2탭 측정을 확인한 뒤 다시 받아 보세요.</p>` : `
     <ol style="margin:6px 0 6px 18px;padding:0">${a.res.cause.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
     <div class="tip">“${esc(a.res.key)}”</div><div class="hint">추천 드릴: ${esc(a.res.drill)}</div>`}
-  </div><details><summary class="hint">받은 JSON</summary><pre class="json">${esc(JSON.stringify(a.res, null, 1))}</pre></details>`;
+  </div>${CFG.dev ? `<details><summary class="hint">받은 JSON</summary><pre class="json">${esc(JSON.stringify(a.res, null, 1))}</pre></details>` : ''}`;
 }
 async function runAi(bad){
   const r = Det.rec; if (!CFG.ai) return;
@@ -1287,8 +1564,8 @@ async function showPayload(){
 async function setPhaseHere(){
   const r = Det.rec; if (!r.phases) return;
   r.phases[Det.phase] = Det.frame;
-  // 순서가 뒤집히지 않게 경고만(막지는 않음)
-  const order = PHASES.map(p => r.phases[p.k]); if (order.some((v, i) => i && v < order[i - 1])) toast('단계 순서가 앞뒤로 바뀌었어요. 한 번 더 확인해 주세요.');
+  // 순서·중복·P5↔P6 간격은 경고만(막지는 않음) — 문제가 남아 있으면 '수동 확인 필요'가 계속 보임
+  const iss = GC.phaseIssues(r.phases, phGap(r.fps)); if (iss.length) toast('단계 확인: ' + iss.join(', '), 3500);
   if (r.hasVideo && Det.url) { const v = $('vid'), cv = document.createElement('canvas'); cv.width = 480; cv.height = Math.round(480 * v.videoHeight / v.videoWidth); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); const b = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82)); if (b) await IDB.put('imgs', r.id + ':' + Det.phase, b); }
   computeMetrics(r); touch(r); await loadPhaseImgs(); renderDetail(); await drawFrame(Det.frame);
   toast((PHASES.find(p => p.k === Det.phase) || {}).label + ' = f' + Det.frame);
@@ -1428,6 +1705,9 @@ async function renderSettings(){
   $('st-ai').checked = !!CFG.ai; $('st-wake').checked = !!CFG.wake; $('st-hand').value = CFG.hand; $('st-model').value = CFG.model; $('st-torso').value = CFG.torsoCm;
   $('st-club').innerHTML = CLUBS.map(c => `<option ${c === CFG.club ? 'selected' : ''}>${c}</option>`).join('');
   $('st-src').innerHTML = '<tr><th>출처</th><th>fps</th><th>각도</th><th>확인</th></tr>' + SOURCES.map(s => { const v = CFG.sources[s]; return `<tr><td>${s}</td><td><input type="number" data-src="${s}" data-f="fps" value="${v.fps}" style="width:64px;min-height:38px;border-radius:8px;border:1px solid var(--border);background:var(--panel-alt);text-align:right"></td><td><select data-src="${s}" data-f="view" style="min-height:38px;border-radius:8px;border:1px solid var(--border);background:var(--panel-alt)"><option ${v.view === 'DTL' ? 'selected' : ''}>DTL</option><option ${v.view === 'FO' ? 'selected' : ''}>FO</option></select></td><td>${v.checked ? '<span class="chip good">샘플 확인</span>' : '<span class="chip">미확인</span>'}</td></tr>`; }).join('');
+  { const T = Object.assign({}, CFG_DEF.targets, CFG.targets || {}), G = CFG.phaseGap || CFG_DEF.phaseGap; // 판정 설정(2026-12-06-i)
+    $('st-t-hdx-g').value = T.headDx.good; $('st-t-hdx-w').value = T.headDx.warn; $('st-t-hdy-g').value = T.headDy.good; $('st-t-hdy-w').value = T.headDy.warn;
+    $('st-p6tol').value = isNum(CFG.p6Tol) ? CFG.p6Tol : 20; $('st-gap30').value = pickFps(G, 30); $('st-gap120').value = pickFps(G, 120); $('st-dev').checked = !!CFG.dev; }
   $('ver-line').textContent = '스윙노트 · ' + APP_BUILD;
   ribbon();
   $('st-srv-url').value = SRV.url || ''; $('st-srv-token').value = SRV.token || '';
@@ -2053,7 +2333,7 @@ function bind(){
   $('an-pair').onclick = () => { const pr = pairOf(Det.rec); if (pr) openDetail(pr.id).then(() => { if (pr.status !== 'done' && pr.hasVideo) analyze(pr); }); };
   $('an-best').onclick = () => { const r = Det.rec; r.best = !r.best; touch(r); renderDetail(); toast(r.best ? '⭐ 베스트로 지정했어요. 다른 영상에서 "비교"를 누르세요.' : '베스트 해제'); };
   $('phase-strip').onclick = async e => { const b = e.target.closest('[data-ph]'); if (!b || !Det.rec.phases) return; Det.phase = b.dataset.ph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); };
-  $('stage-cv').addEventListener('click', onStageTap);
+  { const cv = $('stage-cv'); cv.addEventListener('pointerdown', stageDown); cv.addEventListener('pointermove', stageMove); cv.addEventListener('pointerup', stageUp); cv.addEventListener('pointercancel', stageCancel); } // 2026-12-06-i 정밀 탭(예전: click)
   $('tap-top-btn').onclick = () => startTap('top');
   $('tap-p6-btn').onclick = () => startTap('p6');
   $('ball-shot-btn').onclick = () => $('ball-file').click();
@@ -2082,6 +2362,16 @@ function bind(){
   $('st-model').onchange = e => setCfg('model', e.target.value);
   $('st-torso').onchange = e => setCfg('torsoCm', Math.max(30, Math.min(80, +e.target.value || 50)));
   $('st-club').onchange = e => setCfg('club', e.target.value);
+  { const num = (id, d) => { const v = parseFloat($(id).value); return isNum(v) ? v : d; }, D = CFG_DEF.targets; // 판정 설정(2026-12-06-i)
+    const tgt = () => { const g = num('st-t-hdx-g', D.headDx.good), g2 = num('st-t-hdy-g', D.headDy.good);
+      setCfg('targets', { headDx: { type: 'max', good: g, warn: Math.max(g, num('st-t-hdx-w', D.headDx.warn)) }, headDy: { type: 'min', good: g2, warn: Math.min(g2, num('st-t-hdy-w', D.headDy.warn)) } }); renderSettings(); };
+    ['st-t-hdx-g', 'st-t-hdx-w', 'st-t-hdy-g', 'st-t-hdy-w'].forEach(id => { $(id).onchange = tgt; });
+    $('st-p6tol').onchange = e => setCfg('p6Tol', Math.max(5, Math.min(45, +e.target.value || 20)));
+    const gapSet = fps => e => { setCfg('phaseGap', Object.assign({}, CFG.phaseGap || CFG_DEF.phaseGap, { [fps]: Math.max(1, Math.min(12, Math.round(+e.target.value) || 1)) })); renderSettings(); };
+    $('st-gap30').onchange = gapSet(30); $('st-gap120').onchange = gapSet(120);
+    $('st-judge-reset').onclick = () => { ['targets', 'p6Tol', 'phaseGap'].forEach(k => setCfg(k, JSON.parse(JSON.stringify(CFG_DEF[k])))); renderSettings(); toast('참고 기본값으로 되돌렸어요'); };
+    $('st-dev').onchange = e => setCfg('dev', e.target.checked); }
+  $('phase-ok-btn').onclick = () => { const r = Det.rec, iss = GC.phaseIssues(r.phases, phGap(r.fps)); if (iss.length) return toast('먼저 순서를 고쳐 주세요: ' + iss.join(', '), 3500); r.phaseOk = nowIso(); touch(r); renderDetail(); toast('단계를 확인했어요 — 측정 판정이 켜져요'); };
   $('st-src').onchange = e => { const el = e.target.closest('[data-src]'); if (!el) return; const s = Object.assign({}, CFG.sources); s[el.dataset.src] = Object.assign({}, s[el.dataset.src], { [el.dataset.f]: el.dataset.f === 'fps' ? Math.max(1, +el.value || 30) : el.value }); setCfg('sources', s); };
   $('st-clean-old').onclick = () => cleanVideos('old');
   $('st-clean-keep').onclick = () => cleanVideos('keepBest');
