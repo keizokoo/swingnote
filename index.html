@@ -125,6 +125,8 @@ label.f input:focus,label.f select:focus{outline:none;border-color:var(--violet)
 .ph-btn span{display:block;padding:2px 0 3px;line-height:1.2}
 .ph-btn.on{border-color:var(--c-accent);color:var(--text)}
 .ph-btn.moved span{color:var(--c-bonus)}
+.ph-btn.draft{border-color:var(--c-bonus)}
+.phsave{display:flex;gap:6px;align-items:center;margin:8px 0;padding:8px 10px;border:1.5px solid var(--c-bonus);border-radius:12px;background:var(--c-bonus-soft);font-size:12.5px}
 .phguide{margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--panel-alt);font-size:12.5px;line-height:1.45}
 .phguide .pg-top{display:flex;gap:10px;align-items:flex-start}
 .phguide svg{flex:0 0 auto;width:104px;height:125px;background:var(--panel);border-radius:10px}
@@ -342,6 +344,7 @@ input[type=range]{width:100%;height:36px}
       <div class="finfo"><span id="f-info">—</span><span id="f-err" class="faint">30fps · ±1프레임(33ms) 오차</span></div>
       <div id="an-progress" hidden><div class="prog"><i id="an-prog-bar"></i></div><div class="hint" id="an-prog-text"></div></div>
       <div class="phases" id="phase-strip"></div>
+      <div class="phsave" id="ph-save" hidden><span class="grow" id="ph-save-n"></span><button class="btn sm" id="ph-cancel">취소</button><button class="btn sm primary" id="ph-save-btn">💾 변경 저장</button></div>
       <div class="phguide" id="ph-guide" hidden></div>
       <p class="hint" id="phase-note"></p>
       <div class="row" style="margin:-2px 0 8px"><button class="btn sm" id="an-reanalyze-top">🔄 다시 자동 추출</button><span class="hint grow" id="an-reanalyze-hint"></span></div>
@@ -355,12 +358,13 @@ input[type=range]{width:100%;height:36px}
 
       <div class="card" id="card-tap">
         <h3>📐 2탭 각도(캐스팅 지표)</h3>
-        <p class="hint">정면(FO) 영상의 정지 화면에서 <b>① 그립 끝 → ② 클럽 헤드</b>를 탭하면(누른 채 움직이면 돋보기, 찍은 점은 끌어서 미세 조정), 자세 인식의 리드어깨와 이어 각도를 재요.</p>
+        <p class="hint">정면(FO) 영상의 정지 화면에서 <b>① 그립 끝 → ② 클럽 헤드</b>를 탭하면(누른 채 움직이면 돋보기, 찍은 점은 [✋ 찍은 점 옮기기]를 켜고 끌어서 미세 조정), 자세 인식의 리드어깨와 이어 각도를 재요.</p>
         <p class="hint" id="tap-def"><b>각도 정의</b>: 왼어깨–그립 끝–클럽 헤드 사잇각(꼭짓점 = 그립 끝), 일직선 = 180°. 작을수록 손목 각이 살아 있어요.</p>
         <div class="kv">
           <div><div class="k">톱</div><div class="v" id="tap-top-v">—</div><button class="btn sm wide" id="tap-top-btn">톱에서 재기</button></div>
           <div><div class="k">P6</div><div class="v" id="tap-p6-v">—</div><button class="btn sm wide" id="tap-p6-btn">P6에서 재기</button></div>
         </div>
+        <button class="btn sm" id="tap-drag-btn" hidden style="margin-top:8px">✋ 찍은 점 옮기기</button>
         <div class="ai-box hold" id="tap-p6chk" hidden></div>
         <div class="ai-box hold" id="tap-warn" hidden></div>
         <div style="margin-top:10px"><div class="k hint">캐스팅 지표(톱→P6 각도 손실)</div><div class="big" id="cast-v">—</div><div id="cast-d" class="hint"></div></div>
@@ -876,7 +880,7 @@ const GC = (() => {
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-n (자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -1018,6 +1022,7 @@ function renderActionBar(){
   else if (curTab === 'dr') h = '<button class="btn primary" data-act="t-start">세트 타이머 시작</button>';
   b.innerHTML = h;
   const sp = $('ab-setphase'); if (sp && Det.rec) sp.textContent = '이 프레임 = ' + (PHASES.find(p => p.k === Det.phase) || {}).label;
+  const cb = b.querySelector('[data-act="compare"]'); if (cb && Det.draft) { cb.dataset.act = 'phsave'; cb.textContent = '💾 저장 ' + draftN(); }
 }
 
 /* ===== 아래에서 올라오는 창(시트) ===== */
@@ -1117,10 +1122,10 @@ function renderCand(club){
 }
 
 /* ===== 1-3. 분석 화면(Det) ===== */
-const Det = { rec: null, poses: null, frame: 0, phase: 'top', url: null, tap: null, imgs: {} };
+const Det = { rec: null, poses: null, frame: 0, phase: 'top', url: null, tap: null, imgs: {}, draft: null, dimg: {}, dragOn: false }; // draft = 저장 전 단계 변경 {단계: 프레임}, dimg = 그 사진(2026-12-06-n)
 async function openDetail(id){
   const rec = getRec(id); if (!rec) return;
-  Det.rec = rec; Det.poses = null; Det.tap = null; Det.phase = 'top';
+  clearDraft(); Det.dragOn = false; Det.rec = rec; Det.poses = null; Det.tap = null; Det.phase = 'top';
   if (Det.url) URL.revokeObjectURL(Det.url); Det.url = null;
   anView = 'detail'; if (curTab !== 'an') setTab('an'); else { renderAnalyze(); renderActionBar(); }
   const v = $('vid');
@@ -1148,8 +1153,8 @@ function renderDetail(){
   $('f-err').textContent = `${r.fps}fps · ±1프레임(${Math.round(1000 / r.fps)}ms) 오차`;
   const kf = kfState(r);
   $('phase-strip').innerHTML = PHASES.map(p => {
-    const f = r.phases ? r.phases[p.k] : null, moved = r.phases && r.auto && r.auto[p.k] !== f;
-    return `<button class="ph-btn ${Det.phase === p.k ? 'on' : ''} ${moved ? 'moved' : ''}" data-ph="${p.k}">${Det.imgs[p.k] ? `<img src="${Det.imgs[p.k]}" alt="">` : '<img alt="">'}<span>${p.label}${p.k === 'p6' && r.phases && kf.p6Cand ? ' 후보' : ''}<br><b class="mono">${f == null ? '—' : 'f' + f}</b></span></button>`;
+    const dr = Det.draft && Det.draft[p.k] != null, f = r.phases ? (dr ? Det.draft[p.k] : r.phases[p.k]) : null, moved = r.phases && r.auto && r.auto[p.k] !== f, im = dr && Det.dimg[p.k] ? Det.dimg[p.k] : Det.imgs[p.k];
+    return `<button class="ph-btn ${Det.phase === p.k ? 'on' : ''} ${moved ? 'moved' : ''} ${dr ? 'draft' : ''}" data-ph="${p.k}">${im ? `<img src="${im}" alt="">` : '<img alt="">'}<span>${dr ? '✏️' : ''}${p.label}${p.k === 'p6' && r.phases && kf.p6Cand && !dr ? ' 후보' : ''}<br><b class="mono">${f == null ? '—' : 'f' + f}</b></span></button>`;
   }).join('');
   // 2026-12-06-i: 신뢰도에 중복·역전·인식 불확실을 반영(예전엔 틀려도 100%). P6는 클럽을 자동으로 못 찾아 '후보'
   const notes = r.phases ? [`자동 추출 신뢰도 ${Math.round(kf.conf * 100)}%`].concat(r.notes || [], kf.p6Cand ? ['P6는 손 위치로 고른 후보 — 샤프트가 수평인지 사진으로 확인'] : []) : [];
@@ -1162,6 +1167,7 @@ function renderDetail(){
   if (r.phases && r.auto && PHASES.some(p => r.auto[p.k] !== r.phases[p.k])) notes.push('주황 글자 = 직접 고친 단계(자동 값: ' + PHASES.filter(p => r.auto[p.k] !== r.phases[p.k]).map(p => p.label + ' f' + r.auto[p.k]).join(', ') + ')');
   if (AnBusy === r.id) notes.unshift('⏳ 자동 추출 중 — 끝나면 단계를 고칠 수 있어요');
   $('phase-note').textContent = notes.join(' · ');
+  $('ph-save').hidden = !Det.draft; if (Det.draft) $('ph-save-n').textContent = `✏️ 저장 전 ${draftN()}개: ` + PHASES.filter(p => Det.draft[p.k] != null).map(p => `${p.label} f${r.phases[p.k]}→f${Det.draft[p.k]}`).join(', ');
   renderPhGuide(); renderSummary(); renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
 }
 
@@ -1207,7 +1213,7 @@ function renderPhGuide(){
   const P = Det.poses && Det.poses[Det.frame], A = Det.poses && r.phases && Det.poses[r.phases.address];
   const live = P && P.lm ? GC.poseLook(k, P.lm, A && A.lm, CFG.hand, (r.w || 640) / (r.h || 720)) : [];
   const ic = o => o === true ? '✅' : o === false ? '❌' : '•';
-  const here = r.phases[k] === Det.frame;
+  const here = phNow(r)[k] === Det.frame;
   box.innerHTML = `<div class="pg-top">${phFig(k)}<div><h4>${esc(lab)} 기준 자세</h4><div>${esc(g.d)}</div><ul>${g.c.map(t => `<li>${esc(t)}</li>`).join('')}</ul><div class="faint" style="margin-top:3px">🟠 클럽 · 🔵 팔 · 헷갈리면: ${esc(g.q)}</div></div></div>`
     + `<div class="pg-live"><b>지금 보는 프레임 f${Det.frame}</b> ${here ? `(지금 ${esc(lab)})` : `→ 맞으면 아래 [이 프레임 = ${esc(lab)}]`}`
     + (live.length ? live.map(o => `<div>${ic(o.ok)} ${esc(o.t)}</div>`).join('') : '<div class="faint">이 프레임은 자세 인식 자료가 없어 그림·글로만 비교해 주세요</div>')
@@ -1238,7 +1244,8 @@ async function drawFrame(i){
   // 저장된 2탭 측정선
   ['top', 'p6'].forEach(k => { const t = r.metrics['tap_' + k]; if (t && t.f === i) drawTapLines(ctx, t.sh, t.grip, t.head, t.deg); });
   if (Det.tap && Det.tap.pts.length) Det.tap.pts.forEach(p => { ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--violet').trim() || '#7C5CFC'; ctx.beginPath(); ctx.arc(p[0] * cv.width, p[1] * cv.height, 9, 0, 7); ctx.fill(); });
-  cv.style.touchAction = Det.tap || tapsOnFrame().length ? 'none' : ''; // 탭·끌기 중엔 화면이 스크롤되지 않게
+  // 2026-12-06-n: 예전엔 2탭 점이 있는 프레임(톱·P6)에서 늘 'none' → 사진 위를 쓸어도 위아래 스크롤이 안 됨. 이제 탭 중·[점 옮기기] 켰을 때만
+  cv.style.touchAction = Det.tap || (Det.dragOn && tapsOnFrame().length) ? 'none' : '';
   const ph = PHASES.find(p => r.phases && r.phases[p.k] === i);
   $('stage-badge').textContent = `f${i}${ph ? ' · ' + ph.label : ''}`;
   $('f-info').textContent = `프레임 ${i + 1} / ${r.nFrames || '?'} · ${(i / r.fps).toFixed(2)}초`;
@@ -1271,6 +1278,7 @@ function busyStop(){ if (!AnBusy) return false; toast('⏳ 자동 추출 중이�
 async function analyze(rec){
   if (!rec || !rec.hasVideo) { toast('원본 영상이 없어 다시 분석할 수 없어요.'); return; }
   if (AnBusy) { toast('⏳ 다른 자동 추출이 끝난 뒤에 해 주세요.'); return; }
+  if (Det.rec === rec && Det.draft) { if (!confirm(`저장하지 않은 단계 변경 ${draftN()}개를 버리고 다시 자동 추출할까요?`)) return; clearDraft(); }
   const moved = rec.phases && rec.auto ? PHASES.filter(p => rec.auto[p.k] !== rec.phases[p.k]) : [];
   if (moved.length && !confirm(`직접 고친 단계 ${moved.length}개(${moved.map(p => p.label).join('·')})가 자동 값으로 바뀌어요. 다시 자동 추출할까요?`)) return;
   if (Det.rec !== rec) await openDetail(rec.id);
@@ -1534,12 +1542,15 @@ function renderTap(){
   if (!w.hidden) w.innerHTML = '⚠️ <b>뒤쪽(DTL) 영상</b>은 톱에서 샤프트가 화면 안쪽으로 누워 거의 안 보이고, P6 각도도 원근 때문에 작게 찍혀요. <b>캐스팅 각도는 정면 영상에서 재세요.</b>' + (pr && pr.view === 'FO' ? `<br>짝 정면 영상 값: <b>${isNum(pr.metrics.castLoss) ? (pr.metrics.castLoss > 0 ? '+' : '') + pr.metrics.castLoss.toFixed(0) + '°' : '아직 안 잼'}</b> <button class="btn sm" id="tap-open-pair">정면 영상에서 재기</button>` : '');
   const op = $('tap-open-pair'); if (op) op.onclick = () => openDetail(pr.id);
   const g = $('tap-guide');
-  if (Det.tap) { g.hidden = false; g.textContent = Det.tap.pts.length === 0 ? '① 그립 끝을 탭하세요' : Det.tap.pts.length === 1 ? '② 클럽 헤드를 탭하세요' : '③ 왼어깨를 탭하세요(자세 인식 없음)'; }
+  const db = $('tap-drag-btn'), on = tapsOnFrame().length > 0; db.hidden = !on && !Det.dragOn; db.textContent = Det.dragOn ? '✓ 점 옮기기 끝' : '✋ 찍은 점 옮기기';
+  if (Det.dragOn && !Det.tap) { g.hidden = false; g.textContent = on ? '찍은 점(그립 끝·헤드)을 끌어서 옮기세요 — 다 했으면 [✓ 점 옮기기 끝]' : '이 프레임엔 찍은 점이 없어요 — 톱·P6 프레임으로 가세요'; }
+  else if (Det.tap) { g.hidden = false; g.textContent = Det.tap.pts.length === 0 ? '① 그립 끝을 탭하세요' : Det.tap.pts.length === 1 ? '② 클럽 헤드를 탭하세요' : '③ 왼어깨를 탭하세요(자세 인식 없음)'; }
   else g.hidden = true;
 }
 async function startTap(phase){
   const r = Det.rec; if (!r.phases) return toast('먼저 분석이 끝나야 해요.'); if (busyStop()) return;
-  Det.phase = phase; Det.tap = { phase, pts: [] };
+  if (Det.draft) return toast('단계 변경을 먼저 [💾 변경 저장]하거나 취소해 주세요(재는 프레임이 달라져요).', 3200);
+  Det.dragOn = false; Det.phase = phase; Det.tap = { phase, pts: [] };
   await drawFrame(r.phases[phase]); renderDetail();
   $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -1577,7 +1588,7 @@ function stageDown(ev){
   const p = stagePt(ev);
   if (Det.tap) TapUI.mode = 'tap';
   else { // 찍은 점 근처(28px 안)를 누르면 끌어서 고치기
-    let best = null;
+    if (!Det.dragOn) return; let best = null;
     tapsOnFrame().forEach(({ k, t }) => ['grip', 'head'].forEach(w => { const d = Math.hypot((t[w][0] - p.nx) * p.rc.width, (t[w][1] - p.ny) * p.rc.height); if (d < 28 && (!best || d < best.d)) best = { k, w, d }; }));
     if (!best) return; TapUI.mode = 'drag'; TapUI.drag = best; TapUI.moved = false;
   }
@@ -1720,14 +1731,43 @@ async function exportDiag(){
   toast('내려받기 폴더에 저장했어요: ' + name, 3500);
 }
 /* ===== 단계 수정·베스트·삭제 ===== */
-async function setPhaseHere(){
+// 2026-12-06-n: "이 프레임 = …"은 저장 전 변경(draft)만 만들고, [💾 변경 저장]을 눌러야 기록에 반영(정희님 요청). now = 바로 저장(가이드 모드)
+const phNow = r => Object.assign({}, (r && r.phases) || {}, Det.draft || {});
+const draftN = () => Det.draft ? Object.keys(Det.draft).length : 0;
+async function setPhaseHere(now){
   const r = Det.rec; if (!r.phases) return;
+  if (!now) {
+    const lab = (PHASES.find(p => p.k === Det.phase) || {}).label;
+    if (r.phases[Det.phase] === Det.frame) { if (Det.draft) { delete Det.draft[Det.phase]; if (!draftN()) Det.draft = null; } }
+    else { Det.draft = Object.assign(Det.draft || {}, { [Det.phase]: Det.frame });
+      if (r.hasVideo && Det.url) { const v = $('vid'), cv = document.createElement('canvas'); cv.width = 240; cv.height = Math.round(240 * v.videoHeight / v.videoWidth); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); const b = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.8)); if (b) { if (Det.dimg[Det.phase]) URL.revokeObjectURL(Det.dimg[Det.phase]); Det.dimg[Det.phase] = URL.createObjectURL(b); } } }
+    const iss = GC.phaseIssues(phNow(r), phGap(r.fps));
+    renderDetail(); renderActionBar();
+    toast(`${lab} = f${Det.frame} · 아직 저장 전 — [💾 변경 저장]을 눌러 주세요` + (iss.length ? ' · 확인: ' + iss.join(', ') : ''), 3500);
+    return;
+  }
   r.phases[Det.phase] = Det.frame;
   // 순서·중복·P5↔P6 간격은 경고만(막지는 않음) — 문제가 남아 있으면 '수동 확인 필요'가 계속 보임
   const iss = GC.phaseIssues(r.phases, phGap(r.fps)); if (iss.length) toast('단계 확인: ' + iss.join(', '), 3500);
   if (r.hasVideo && Det.url) { const v = $('vid'), cv = document.createElement('canvas'); cv.width = 480; cv.height = Math.round(480 * v.videoHeight / v.videoWidth); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); const b = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82)); if (b) await IDB.put('imgs', r.id + ':' + Det.phase, b); }
   computeMetrics(r); touch(r); await loadPhaseImgs(); renderDetail(); await drawFrame(Det.frame);
   toast((PHASES.find(p => p.k === Det.phase) || {}).label + ' = f' + Det.frame);
+}
+function clearDraft(){ Object.values(Det.dimg).forEach(u => URL.revokeObjectURL(u)); Det.draft = null; Det.dimg = {}; }
+async function saveDraft(){
+  const r = Det.rec; if (!r || !Det.draft) return; if (busyStop()) return;
+  const d = Det.draft, keep = Det.frame, ks = Object.keys(d);
+  for (const k of ks) { r.phases[k] = d[k];
+    if (r.hasVideo && Det.url) { await seekVideo(d[k]); const v = $('vid'), cv = document.createElement('canvas'); cv.width = 480; cv.height = Math.round(480 * v.videoHeight / v.videoWidth); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); const b = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82)); if (b) await IDB.put('imgs', r.id + ':' + k, b); } }
+  clearDraft(); computeMetrics(r); touch(r); await loadPhaseImgs(); renderDetail(); renderActionBar(); await drawFrame(keep);
+  const iss = GC.phaseIssues(r.phases, phGap(r.fps));
+  toast(`💾 저장했어요: ${ks.map(k => (PHASES.find(p => p.k === k) || {}).label + ' f' + r.phases[k]).join(', ')}` + (iss.length ? ' · 확인: ' + iss.join(', ') : ''), 3500);
+}
+function cancelDraft(){ if (!Det.draft) return; clearDraft(); renderDetail(); renderActionBar(); toast('변경을 취소했어요'); }
+// 저장 안 한 변경이 있으면 나가기 전에: [확인] 저장 / [취소] 버리기
+async function draftGuard(){
+  if (!Det.draft) return;
+  if (confirm(`저장하지 않은 단계 변경 ${draftN()}개가 있어요.\n[확인] 저장하고 이동 · [취소] 버리고 이동`)) await saveDraft(); else clearDraft();
 }
 async function deleteRec(id){
   const r = getRec(id); if (!r || !confirm('이 영상과 분석을 지울까요? (메모는 남아요)')) return;
@@ -2169,7 +2209,7 @@ async function gd2(){
     gdScreen(`<p class="gd-q">이 장면이 ${nm}인가요?</p><p class="gd-sub">${k === 'top' ? '톱 = 백스윙 맨 위, 클럽이 가장 높이 올라간 순간' : '임팩트 = 클럽이 공에 맞는 순간'}</p>
       <div id="gd-stg" class="gd-stg"></div><div class="gd-two" style="margin-top:10px"><button class="btn" id="gd-fl">◀ 앞 장면</button><button class="btn" id="gd-fr">뒤 장면 ▶</button></div>`,
     { label: '맞아요', on: async () => {
-      if (Det.frame !== r.phases[k]) { Det.phase = k; await setPhaseHere(); }
+      if (Det.frame !== r.phases[k]) { Det.phase = k; await setPhaseHere(true); }
       GD.confQ.shift(); gdSave(); gdRender();
     }, skip: false });
     await gdDetail(r); GdStage.take($('gd-stg')); Det.tap = null; Det.phase = k; await drawFrame(r.phases[k]);
@@ -2473,7 +2513,7 @@ function gdBind(){
 /* ===== 이벤트 연결 ===== */
 function bind(){
   $('theme-btn').onclick = toggleTheme;
-  $('tabbar').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) { if (b.dataset.tab === 'an' && curTab === 'an') anView = 'list'; setTab(b.dataset.tab); } };
+  $('tabbar').onclick = async e => { const b = e.target.closest('button[data-tab]'); if (b) { if (b.dataset.tab !== 'an' || anView === 'detail') await draftGuard(); if (b.dataset.tab === 'an' && curTab === 'an') anView = 'list'; setTab(b.dataset.tab); } };
   $('sheet-bg').onclick = closeSheet;
   $('vid-file').onchange = e => { onFilesChosen(e.target.files); e.target.value = ''; };
   $('actionbar').onclick = async e => {
@@ -2482,7 +2522,8 @@ function bind(){
     else if ((a === 'prev' || a === 'next' || a === 'setphase') && busyStop()) return;
     else if (a === 'prev' || a === 'next') { Det.tap = null; await drawFrame(Det.frame + (a === 'prev' ? -1 : 1)); renderTap(); }
     else if (a === 'setphase') setPhaseHere();
-    else if (a === 'compare') openCompare();
+    else if (a === 'compare') { await draftGuard(); openCompare(); }
+    else if (a === 'phsave') saveDraft();
     else if (a === 'cmp-back') { anView = 'detail'; renderAnalyze(); renderActionBar(); }
     else if (a === 'memo-new') memoForm(null);
     else if (a.startsWith('t-')) timerAct(a);
@@ -2491,14 +2532,16 @@ function bind(){
   $('an-list').onclick = e => { const c = e.target.closest('[data-open]'); if (!c) return;
     if (AnBusy) { if (c.dataset.open === AnBusy && Det.rec && Det.rec.id === AnBusy) { anView = 'detail'; renderAnalyze(); renderActionBar(); } else toast('⏳ 자동 추출 중이에요 — 끝난 뒤에 다른 영상을 열어 주세요.'); return; }
     const r = getRec(c.dataset.open); openDetail(r.id).then(() => { if (r.status !== 'done' && r.hasVideo) analyze(r); }); };
-  $('an-back').onclick = () => { anView = 'list'; Det.tap = null; renderAnalyze(); renderActionBar(); };
-  $('an-pair').onclick = () => { if (AnBusy) return toast('⏳ 자동 추출 중이에요 — 끝난 뒤에 짝 영상을 열어 주세요.'); const pr = pairOf(Det.rec); if (pr) openDetail(pr.id).then(() => { if (pr.status !== 'done' && pr.hasVideo) analyze(pr); }); };
+  $('ph-save-btn').onclick = saveDraft; $('ph-cancel').onclick = cancelDraft;
+  $('an-back').onclick = async () => { await draftGuard(); anView = 'list'; Det.tap = null; renderAnalyze(); renderActionBar(); };
+  $('an-pair').onclick = async () => { await draftGuard(); if (AnBusy) return toast('⏳ 자동 추출 중이에요 — 끝난 뒤에 짝 영상을 열어 주세요.'); const pr = pairOf(Det.rec); if (pr) openDetail(pr.id).then(() => { if (pr.status !== 'done' && pr.hasVideo) analyze(pr); }); };
   $('an-best').onclick = () => { const r = Det.rec; r.best = !r.best; touch(r); renderDetail(); toast(r.best ? '⭐ 베스트로 지정했어요. 다른 영상에서 "비교"를 누르세요.' : '베스트 해제'); };
-  $('ph-guide').onclick = async e => { const b = e.target.closest('[data-pgph]'); if (!b || !Det.rec || !Det.rec.phases || busyStop()) return; Det.phase = b.dataset.pgph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); const d = $('ph-guide').querySelector('details'); if (d) d.open = true; };
-  $('phase-strip').onclick = async e => { const b = e.target.closest('[data-ph]'); if (!b || !Det.rec.phases || busyStop()) return; Det.phase = b.dataset.ph; Det.tap = null; await drawFrame(Det.rec.phases[Det.phase]); renderDetail(); };
+  $('ph-guide').onclick = async e => { const b = e.target.closest('[data-pgph]'); if (!b || !Det.rec || !Det.rec.phases || busyStop()) return; Det.phase = b.dataset.pgph; Det.tap = null; await drawFrame(phNow(Det.rec)[Det.phase]); renderDetail(); const d = $('ph-guide').querySelector('details'); if (d) d.open = true; };
+  $('phase-strip').onclick = async e => { const b = e.target.closest('[data-ph]'); if (!b || !Det.rec.phases || busyStop()) return; Det.phase = b.dataset.ph; Det.tap = null; await drawFrame(phNow(Det.rec)[Det.phase]); renderDetail(); };
   { const cv = $('stage-cv'); cv.addEventListener('pointerdown', stageDown); cv.addEventListener('pointermove', stageMove); cv.addEventListener('pointerup', stageUp); cv.addEventListener('pointercancel', stageCancel); } // 2026-12-06-i 정밀 탭(예전: click)
   $('tap-top-btn').onclick = () => startTap('top');
   $('tap-p6-btn').onclick = () => startTap('p6');
+  $('tap-drag-btn').onclick = async () => { if (!Det.dragOn && busyStop()) return; Det.dragOn = !Det.dragOn; Det.tap = null; await drawFrame(Det.frame); renderTap(); if (Det.dragOn) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('ball-shot-btn').onclick = () => $('ball-file').click();
   $('ball-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; await IDB.put('ball', Det.rec.id, f); Det.rec.ballShot = true; touch(Det.rec); renderBall(); toast(serverOn() ? '스크린샷을 붙였어요. 🔎 숫자 읽기를 눌러 보세요.' : '스크린샷을 붙였어요.'); e.target.value = ''; };
   Object.values(BALL_F).forEach(id => $(id).addEventListener('change', onBallInput));
