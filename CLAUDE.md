@@ -11,7 +11,7 @@
 ## 자동으로 돌아가는 것
 - **PR 자동 검사**(`.github/workflows/pr-check.yml`): 문법·DOM id·버전 올림·토큰 노출 + 계산 기준값(`.github/pr-check/golden.mjs` → `test/calc.test.js` 51개 + `test/gas.test.js` 18개). 문법 오류·기준값 불일치면 ❌(병합하지 않음).
 - **반영 확인 알림**(`.github/workflows/deploy-watch.yml`): main 병합 뒤 Pages·서버 반영을 확인해 텔레그램으로 알림. 저장소 Secrets `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID`가 없으면 조용히 건너뜀.
-- **서버 자동 배포**: main에 병합된 `gas/Code.gs`를 "Claude 배포기"(moneytrail 저장소 `tools/gas-deployer/`)가 5분 안에 Apps Script에 반영(웹앱 주소 유지, 백업·되돌리기 있음). 배포기 등록이 끝나기 전에는 정희님이 Code.gs를 직접 붙여넣어야 함 → ▶ 칸 확인.
+- **서버 자동 배포**: main에 병합된 `gas/Code.gs`를 "Claude 배포기"(moneytrail 저장소 `tools/gas-deployer/`)가 5분 안에 Apps Script에 반영(웹앱 주소 유지, 백업·되돌리기 있음). 배포기 등록 완료(2026-12-06, 정희님). 반영 확인: 앱 설정 → 연결 확인에 '서버 ○○ (최신)'(앱의 `SERVER_EXPECT`와 비교) — 서버 고칠 때 `SERVER_EXPECT`도 같이 올린다.
 - `check.mjs`·`watch.mjs`·두 workflow는 세 앱 저장소 공통 파일을 복사한 것. 세 앱 쪽이 바뀌면 같이 맞춘다(스윙노트는 shared.json 지문 대조에는 안 들어감).
 
 ## 이 앱만의 주의점
@@ -41,8 +41,8 @@
 - 확정된 결정은 `DECISIONS.md` 맨 위에 날짜와 한 줄로.
 
 ## ▶ 이어서 할 일
-- 갱신: 2026-12-06 · 갱신한 대화: "골프드릴 스윙영상 분석 MVP"(자동 작업 셋팅)
-1. **배포기에 스윙노트 등록** — 조건 있음: 정희님이 새 Deployer.gs 붙여넣기 + 스윙노트 스크립트 ID·배포 ID 넣기(moneytrail PR "배포기에 스윙노트 추가"). 끝나면 Code.gs 수정이 자동 반영되는지 다음 서버 PR에서 확인.
+- 갱신: 2026-12-06 · 갱신한 대화: "이어서 작업"(배포기 자동 반영 첫 시험)
+1. **배포기 자동 반영 확인** — 조건 있음: 정희님이 PR "스윙노트 2026-12-06-f"를 병합 → 5분 뒤 앱 설정 → 연결 확인에 '서버 2026-12-06c (최신)'이 보이는지(또는 텔레그램 반영 알림). 옛 버전이면 배포기 로그 확인.
 2. **실제 영상 점검** — 조건 있음: 정희님이 폰에서 GDR 분석 시간·숫자 읽기·AI 코칭 결과 캡처를 보내 주면 → 숫자 맞는지·코칭 품질 확인 → 필요하면 Code.gs 지시문 수정.
 3. **판정 기준값 재조정** — 조건 있음: 실제 영상 10개 이상.
 
