@@ -1,0 +1,75 @@
+// index.html 안의 // <CALC> … // </CALC> 블록을 그대로 잘라 손계산 기댓값과 대조
+const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const m = /\/\/ <CALC>[\s\S]*?\/\/ <\/CALC>/.exec(html); if (!m) throw new Error('CALC 블록 없음');
+const GC = new Function(m[0] + '\nreturn GC;')();
+let pass = 0, fail = 0;
+const near = (name, got, exp, tol = 0.01) => { const ok = Math.abs(got - exp) <= tol; ok ? pass++ : fail++; console.log((ok ? '✅' : '❌') + ' ' + name + ' 기대 ' + exp + ' / 결과 ' + (typeof got === 'number' ? +got.toFixed(4) : got)); };
+const eq = (name, got, exp) => { const g = JSON.stringify(got), e = JSON.stringify(exp), ok = g === e; ok ? pass++ : fail++; console.log((ok ? '✅' : '❌') + ' ' + name + ' 기대 ' + e + ' / 결과 ' + g); };
+
+// 1) 2탭 각도 — 꼭짓점(그립)에서 어깨·헤드로 가는 두 선의 사잇각
+near('직각: 위쪽 어깨, 오른쪽 헤드', GC.angleAt([0, 0], [0, -1], [1, 0]), 90);
+near('일직선(손목 다 풀림)', GC.angleAt([0, 0], [0, -1], [0, 1]), 180);
+near('135°: 위 vs 오른쪽아래 (cos=-1/√2)', GC.angleAt([0, 0], [0, -1], [1, 1]), 135);
+near('화면비 보정 640×720: (64,-72)·(64,0) → acos(64/96.33)=48.37°', GC.angleAt([0.5, 0.5], [0.6, 0.4], [0.6, 0.5], 640, 720), 48.37);
+near('화면비 무시하면 45°(보정이 필요한 이유)', GC.angleAt([0.5, 0.5], [0.6, 0.4], [0.6, 0.5]), 45);
+// 2) 3D 팔 각도
+near('3D 직각', GC.angle3([0, 1, 0], [0, 0, 0], [1, 0, 0]), 90);
+near('3D 곧은 팔', GC.angle3([0, 1, 0], [0, 0, 0], [0, -1, 0]), 180);
+// 3) 각도 정규화
+near('normDeg(190)=-170', GC.normDeg(190), -170); near('normDeg(-190)=170', GC.normDeg(-190), 170); near('normDeg(360)=0', GC.normDeg(360), 0);
+// 4) 회전: 어드레스 어깨선 0°, 톱 90°, 골반 톱 45°, 임팩트 골반 −45°(열림 45°)
+const W = (shL, shR, hpL, hpR) => { const a = Array.from({ length: 33 }, () => [0, 0, 0]); a[11] = shL; a[12] = shR; a[23] = hpL; a[24] = hpR; return a; };
+const c = 0.1414;
+const rot = GC.rotations(W([0.2, 0, 0], [-0.2, 0, 0], [0.15, 0, 0], [-0.15, 0, 0]), W([0, 0, 0.2], [0, 0, -0.2], [c, 0, c], [-c, 0, -c]), W([0.2, 0, 0], [-0.2, 0, 0], [c, 0, -c], [-c, 0, c]));
+near('톱 어깨 회전 90°', rot.shTop, 90); near('톱 골반 회전 45°', rot.hipTop, 45, 0.05); near('X-팩터 45°', rot.xFactor, 45, 0.05); near('임팩트 골반 열림 45°', rot.hipImpactOpen, 45, 0.05);
+// 5) 머리 이동: 상체 0.2×720=144px=50cm → 코 (6.4px, 14.4px) 이동
+const L = (nose) => { const a = Array.from({ length: 33 }, () => [0, 0, 1]); a[0] = nose; a[11] = [0.45, 0.4]; a[12] = [0.55, 0.4]; a[23] = [0.45, 0.6]; a[24] = [0.55, 0.6]; return a; };
+const hm = GC.headMove(L([0.5, 0.3]), L([0.51, 0.32]), 640, 720, 50);
+near('머리 좌우 6.4px×50/144 = 2.222cm', hm.dxCm, 2.222); near('머리 아래 14.4px×50/144 = 5.000cm', hm.dyCm, 5.0); near('머리 이동 √(6.4²+14.4²)×50/144 = 5.472cm', hm.cm, 5.472);
+// 6) 캐스팅 지표 = P6 각 − 톱 각
+near('캐스팅 90°→115° = +25°', GC.castingLoss(90, 115), 25);
+eq('캐스팅 한쪽 없으면 계산 안 함', isNaN(GC.castingLoss(90, null)), true);
+// 7) 증상 판정과 '판단 보류'
+const j = GC.judge({ castLoss: 25 }); eq('캐스팅 25° → 캐스팅 1순위', j[0].id, 'casting'); near('점수 (25−15)/15', j[0].score, 0.67);
+eq('AI=캐스팅 → 일치', GC.consistency('casting', j).state, 'ok');
+eq('AI=슬라이스 → 판단 보류', GC.consistency('slice', j).state, 'hold');
+eq('측정 근거 약함 → 참고만', GC.consistency('slice', GC.judge({ castLoss: 10 })).state, 'weak');
+eq('머리 7.5cm 올라감 → 탑볼 점수 (7.5−5)/5=0.5', GC.judge({ headDyCm: -7.5 })[0], { id: 'top', score: 0.5, why: '임팩트 때 머리 7.5cm 올라감(기준 5cm)' });
+eq('머리 4.5cm 올라감 → 기준(5cm) 미만이라 증상 없음', GC.judge({ headDyCm: -4.5 }).length, 0);
+eq('손 15.5cm 공 쪽 → 생크 점수 (15.5−12)/8=0.44(약함)', GC.judge({ handOutCm: 15.5 })[0].score, 0.44);
+eq('사이드스핀 R1100 → 슬라이스 점수 1.2', GC.judge({}, { sideSpin: 1100 })[0], { id: 'slice', score: 1.2, why: '사이드스핀 R1100rpm(기준 500)' });
+// 8) 병합(타임스탬프 + 삭제표시)
+const mg = GC.mergeById([{ id: 'a', u: '2' }, { id: 'b', u: '1' }, { id: 'd', u: '3' }], [{ id: 'a', u: '3', x: 1 }, { id: 'c', u: '1' }, { id: 'e', u: '5', del: '5' }], {}, { b: '2', d: '2' });
+eq('최신 u가 이김 / 삭제(b) 반영 / 삭제 뒤 고친 d는 살림 / 항목 안 del(e) 반영', mg.items.map(x => x.id + (x.x ? '*' : '')).sort(), ['a*', 'c', 'd']);
+eq('삭제 기록 합침', mg.del, { b: '2', d: '2', e: '5' });
+eq('설정 병합: 키별 최신', (({ ai, hand }) => ({ ai, hand }))(GC.mergeCfg({ ai: true, uMap: { ai: '2' } }, { ai: false, hand: 'L', uMap: { ai: '1', hand: '3' } })), { ai: true, hand: 'L' });
+// 9) 파일 이름 → 날짜
+eq('QED 파일 이름', GC.parseName('QED_20251022120747045_15753.mp4'), { date: '2025-10-22', time: '12:07', source: 'QED', stamp: '20251022120747' });
+eq('짝 영상: 같은 초(…120747)는 같은 stamp', GC.parseName('QED_20251022120747324_06819.mp4').stamp === GC.parseName('QED_20251022120747045_15753.mp4').stamp, true);
+// 10) 단계 추출(합성 곡선, 손계산): 0~19 어드레스 0.6 → 29~32 톱 정지(0.3) → 37 임팩트 0.6 → 38~ 피니시 0.35
+//   톱 = 정지 구간 29~32의 3/4 지점 = 29+round(0.75×3)=31 / P5·P6 = 0.3+0.3×(0.25·0.35) 넘는 첫 프레임 34(0.42)
+//   어드레스 = 0.591 이상인 마지막 프레임 19 − 6 = 13 / 피니시 = 정지 시작 47(임팩트+10) + 10 = 57
+const wy = [], en = [];
+for (let i = 0; i < 60; i++) { wy.push(i < 20 ? 0.6 : i < 30 ? 0.6 - 0.03 * (i - 19) : i < 33 ? 0.3 : i < 38 ? 0.3 + 0.06 * (i - 32) : 0.35); en.push(i >= 20 && i <= 40 ? 0.02 : 0.001); }
+const ph = GC.detectPhases(wy, en, 30);
+eq('합성: 어드레스 13 / 톱 31 / P5 34 / P6 34 / 임팩트 37 / 피니시 57', [ph.address, ph.top, ph.p5, ph.p6, ph.impact, ph.finish], [13, 31, 34, 34, 37, 57]);
+// 11) 실제 영상에서 뽑은 손목 높이·움직임량(test/fixtures/series.json)으로 단계 추출 — 기준값은 프레임을 눈으로 확인해 정함(docs/verify_phases_*.png)
+//   QED A(30fps): 톱 70 · 임팩트 79 · 피니시 110 (±2프레임) / GDR 1·2(120fps): 톱 약 205~211 · 임팩트 241 / 242 · 피니시 자세 잡힌 구간(±8프레임 = 30fps의 ±2와 같은 시간)
+const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'series.json'), 'utf8'));
+const within = (name, got, exp, tol) => { const ok = Math.abs(got - exp) <= tol; ok ? pass++ : fail++; console.log((ok ? '✅' : '❌') + ' ' + name + ' 기대 ' + exp + '±' + tol + ' / 결과 ' + got); };
+{ const r = GC.detectPhases(FX.qedA.wy, FX.qedA.en, 30); within('QED A 톱', r.top, 70, 2); within('QED A P6', r.p6, 77, 2); within('QED A 임팩트', r.impact, 79, 2); within('QED A 피니시', r.finish, 110, 2); }
+{ const r = GC.detectPhases(FX.gdr1.wy, FX.gdr1.en, 120); within('GDR 1 톱(120fps)', r.top, 208, 8); within('GDR 1 임팩트', r.impact, 241, 4); within('GDR 1 피니시', r.finish, 297, 15); }
+{ const r = GC.detectPhases(FX.gdr2.wy, FX.gdr2.en, 120); within('GDR 2 톱(120fps)', r.top, 208, 8); within('GDR 2 임팩트', r.impact, 242, 4); within('GDR 2 피니시', r.finish, 320, 15); }
+{ // 빠른 분석: 4프레임마다 건너뛰며 1차 인식 → 다운스윙 앞뒤(톱~임팩트 구간)만 전부 인식한 것과 같은 결과가 나와야 함
+  const sub = a => a.filter((_, i) => i % 4 === 0), r1 = GC.detectPhases(sub(FX.gdr2.wy), sub(FX.gdr2.en), 30);
+  within('GDR 2 1차(30fps 상당) 임팩트 시간 같음(242/4≈60)', r1.impact, 60, 2);
+  const win = GC.denseWindow(r1, 4, 120, FX.gdr2.wy.length);
+  { const ok = win[0] <= 190 && win[1] >= 246 && win[1] - win[0] <= 160; ok ? pass++ : fail++; console.log((ok ? '✅' : '❌') + ' 정밀 구간이 톱(약 208)~임팩트(242)를 덮고 1.3초 이하 ' + JSON.stringify(win)); }
+  const keep = (a) => a.map((v, i) => (i % 4 === 0 || (i >= win[0] && i <= win[1])) ? v : null);
+  const r = GC.detectPhases(keep(FX.gdr2.wy), keep(FX.gdr2.en), 120);
+  within('건너뛰기+정밀: 톱', r.top, 208, 8); within('건너뛰기+정밀: 임팩트', r.impact, 242, 4); within('건너뛰기+정밀: 피니시', r.finish, 320, 15);
+  const q = GC.detectPhases(sub(FX.gdr1.wy), sub(FX.gdr1.en), 30), w1 = GC.denseWindow(q, 4, 120, FX.gdr1.wy.length);
+  const kk = a => a.map((v, i) => (i % 4 === 0 || (i >= w1[0] && i <= w1[1])) ? v : null), r2 = GC.detectPhases(kk(FX.gdr1.wy), kk(FX.gdr1.en), 120);
+  within('GDR 1 건너뛰기+정밀: 톱', r2.top, 208, 8); within('GDR 1 건너뛰기+정밀: 임팩트', r2.impact, 241, 4); }
+console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

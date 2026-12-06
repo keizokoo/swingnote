@@ -1,0 +1,156 @@
+/**
+ * 스윙노트 서버 (Google Apps Script 웹앱) — FULL본, 통째로 교체용
+ *
+ * 하는 일
+ *  1) coach    : 앱이 보낸 키프레임 6장(JPEG) + 측정값 → Gemini → 코칭 JSON {symptom, cause[3], key, drill, confidence}
+ *  2) readBall : 연습장 결과 스크린샷(QED·GDR) → Gemini → 볼 데이터 숫자 JSON
+ *  3) syncUp / syncDown : 측정값·스윙 키 메모·설정 백업을 시트 '스윙노트 백업'에 4만 자씩 나눠 저장 / 읽기
+ *  4) ping     : 연결 확인(서버 버전·모델·키 유무만, 키 값은 절대 안 돌려줌)
+ *
+ * 비밀값은 코드에 쓰지 않는다 — 프로젝트 설정 → 스크립트 속성:
+ *  GEMINI_API_KEY (필수)  : Google AI Studio에서 만든 키
+ *  APP_TOKEN      (권장)  : 앱 설정의 '앱 비밀번호'와 같은 아무 문자열. 넣으면 이 값이 맞는 요청만 받는다(주소가 새어도 남이 못 씀)
+ *  GEMINI_MODEL   (선택)  : 기본 gemini-3.6-flash
+ *  SHEET_ID       (선택)  : 백업 시트 ID. 비우면 이 스크립트가 붙어 있는 시트(확장 프로그램 → Apps Script로 만든 경우)
+ *
+ * 변경 기록
+ *  2026-12-06  처음 작성 (스윙노트 2026-12-06-d와 짝)
+ */
+var SERVER_VERSION = '2026-12-06';
+var DEFAULT_MODEL = 'gemini-3.6-flash';
+var SHEET_NAME = '스윙노트 백업';
+var CHUNK = 40000; // 시트 한 칸 5만 자 한도보다 작게
+var SYMPTOMS = ['casting', 'slice', 'fat', 'top', 'shank'];
+var BALL_FIELDS = {
+  speed: '볼 스피드(m/s)', launch: '발사각(°)', backSpin: '백스핀(rpm)', sideSpin: '사이드스핀(rpm, 오른쪽 R=+ / 왼쪽 L=−)',
+  faceOpen: '페이스 각(열림 OPEN=+ / 닫힘 CLOSED=−, °)', hla: '좌우 방향각(오른쪽=+ / 왼쪽=−, °)', spinAxis: '스핀축(R=+ / L=−, °)',
+  carry: '캐리(m)', total: '총거리 또는 비거리(m)', offline: '좌우거리(오른쪽 R=+ / 왼쪽 L=−, m)', apex: '최고높이(m)'
+};
+
+function doGet(e) {
+  return json_({ ok: true, app: 'swingnote', version: SERVER_VERSION, hint: 'POST로 호출하세요' });
+}
+
+function doPost(e) {
+  try {
+    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var props = PropertiesService.getScriptProperties();
+    var token = props.getProperty('APP_TOKEN');
+    if (token && req.token !== token) return json_({ ok: false, error: '앱 비밀번호가 서버(APP_TOKEN)와 달라요' });
+    switch (req.action) {
+      case 'ping': return json_({ ok: true, version: SERVER_VERSION, model: model_(), hasKey: !!props.getProperty('GEMINI_API_KEY'), tokenOn: !!token });
+      case 'coach': return json_(coach_(req.payload));
+      case 'readBall': return json_(readBall_(req));
+      case 'syncUp': return json_(syncUp_(req.data));
+      case 'syncDown': return json_(syncDown_());
+      default: return json_({ ok: false, error: '모르는 요청: ' + req.action });
+    }
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function model_() { return PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || DEFAULT_MODEL; }
+
+/** Gemini generateContent 호출 → 응답 글(JSON 문자열)을 객체로 */
+function gemini_(parts) {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!key) throw new Error('서버에 GEMINI_API_KEY가 없어요(스크립트 속성)');
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model_()) + ':generateContent';
+  var body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
+  var res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+  var code = res.getResponseCode(), txt = res.getContentText();
+  if (code !== 200) {
+    var msg = txt; try { msg = JSON.parse(txt).error.message; } catch (e) {}
+    throw new Error('Gemini 오류 ' + code + ': ' + String(msg).slice(0, 200));
+  }
+  var j = JSON.parse(txt), c = j.candidates && j.candidates[0];
+  var out = c && c.content && c.content.parts ? c.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+  if (!out) throw new Error('Gemini가 빈 응답을 보냈어요' + (c && c.finishReason ? '(' + c.finishReason + ')' : ''));
+  return parseJsonLoose_(out);
+}
+/** ```json … ``` 로 감싸 보내도 읽기 */
+function parseJsonLoose_(s) {
+  s = String(s).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  try { return JSON.parse(s); } catch (e) {
+    var a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a >= 0 && b > a) return JSON.parse(s.slice(a, b + 1));
+    throw new Error('Gemini 응답을 JSON으로 읽지 못했어요');
+  }
+}
+
+function coach_(p) {
+  if (!p || !p.images || !p.images.length) throw new Error('키프레임이 없어요');
+  var parts = [{ text: [
+    p.prompt || '너는 골프 코치다.',
+    '반드시 이 JSON 모양으로만 답하라: ' + JSON.stringify(p.schema || {}),
+    'symptom 은 ' + SYMPTOMS.join('|') + ' 중 하나. cause 는 정확히 3개 문장. key 는 15자 이하 한국어. confidence 는 0~1.',
+    '촬영 정보: ' + JSON.stringify(p.meta || {}),
+    '측정값(앱이 계산, 단위: cm·도): ' + JSON.stringify(p.metrics || {}),
+    '볼 데이터: ' + JSON.stringify(p.ball || {}),
+    '다음 이미지는 순서대로 ' + p.images.map(function (x) { return x.phase; }).join(', ') + ' 단계다.'
+  ].join('\n') }];
+  p.images.slice(0, 6).forEach(function (im) { parts.push({ inline_data: { mime_type: 'image/jpeg', data: im.jpegBase64 } }); });
+  var r = gemini_(parts);
+  return { ok: true, model: model_(), res: normCoach_(r) };
+}
+function normCoach_(r) {
+  r = r || {};
+  var cause = Array.isArray(r.cause) ? r.cause.map(String).slice(0, 3) : [String(r.cause || '')];
+  while (cause.length < 3) cause.push('');
+  var c = Number(r.confidence);
+  return {
+    symptom: SYMPTOMS.indexOf(r.symptom) >= 0 ? r.symptom : '',
+    cause: cause, key: String(r.key || '').slice(0, 15), drill: String(r.drill || ''),
+    confidence: isFinite(c) ? Math.max(0, Math.min(1, c)) : 0
+  };
+}
+
+function readBall_(req) {
+  if (!req.jpegBase64) throw new Error('스크린샷이 없어요');
+  var want = {}; (req.fields || Object.keys(BALL_FIELDS)).forEach(function (k) { if (BALL_FIELDS[k]) want[k] = BALL_FIELDS[k]; });
+  var parts = [{ text: [
+    '골프 연습장 시뮬레이터(' + (req.source || 'QED/GDR') + ') 결과 화면이다. 화면에 보이는 숫자만 읽어 JSON으로 답하라.',
+    '형식: {"ball": {키: 숫자}} — 키와 뜻: ' + JSON.stringify(want),
+    '규칙: 화면에 없는 값은 넣지 마라(추측 금지). R(오른쪽)/OPEN은 +, L(왼쪽)/CLOSED는 − 부호로 바꿔라. 단위 글자는 빼고 숫자만.',
+    'GDR 화면의 "비거리"는 total, "캐리"는 carry, "좌우거리"는 offline, "최고높이"는 apex, "좌우방향각"은 hla 이다.'
+  ].join('\n') }, { inline_data: { mime_type: 'image/jpeg', data: req.jpegBase64 } }];
+  var r = gemini_(parts), src = (r && r.ball) || r || {}, ball = {};
+  Object.keys(want).forEach(function (k) { var v = Number(src[k]); if (src[k] !== null && src[k] !== '' && isFinite(v)) ball[k] = v; });
+  return { ok: true, model: model_(), ball: ball };
+}
+
+/* ===== 백업: A1 = 저장 시각, B1 = 조각 수, A2부터 '#번호|' + 4만 자 조각 ===== */
+function sheet_() {
+  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('백업 시트를 찾지 못했어요(시트에서 확장 프로그램 → Apps Script로 만들거나 SHEET_ID를 넣어 주세요)');
+  return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+}
+function syncUp_(data) {
+  if (!data || data.app !== 'swingnote') throw new Error('스윙노트 백업 데이터가 아니에요');
+  var s = JSON.stringify(data), chunks = [];
+  for (var i = 0; i < s.length; i += CHUNK) chunks.push(['#' + (chunks.length + 1) + '|' + s.slice(i, i + CHUNK)]);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = sheet_(), at = new Date().toISOString();
+    sh.getRange('A:B').clearContent();
+    sh.getRange('A1').setNumberFormat('@'); // 시각 글자가 날짜로 바뀌지 않게
+    sh.getRange(1, 1, 1, 2).setValues([[at, chunks.length]]);
+    sh.getRange(2, 1, chunks.length, 1).setValues(chunks);
+    SpreadsheetApp.flush();
+    return { ok: true, at: at, chunks: chunks.length, chars: s.length };
+  } finally { lock.releaseLock(); }
+}
+function syncDown_() {
+  var sh = sheet_(), n = Number(sh.getRange('B1').getValue()) || 0;
+  if (!n) return { ok: true, data: null };
+  var vals = sh.getRange(2, 1, n, 1).getValues(), s = '';
+  for (var i = 0; i < n; i++) {
+    var v = String(vals[i][0]), m = /^#(\d+)\|/.exec(v);
+    if (!m || Number(m[1]) !== i + 1) throw new Error('백업 조각 ' + (i + 1) + '번이 깨졌어요');
+    s += v.slice(m[0].length);
+  }
+  return { ok: true, at: String(sh.getRange('A1').getValue()), data: JSON.parse(s) };
+}
