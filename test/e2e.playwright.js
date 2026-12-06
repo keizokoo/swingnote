@@ -62,6 +62,7 @@ const errors = [], log = (...a) => console.log(...a);
   // ⑤ AI 코칭(가짜) — 정상 / 어긋난 응답 → 판단 보류
   await p.click('#ai-run'); await p.waitForTimeout(1200); await p.locator('#card-ai').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/06-ai-ok-412-dark.png' });
   log('측정 판정', await p.textContent('#ai-judge'));
+  await p.evaluate(() => { setCfg('dev', true); renderAI(); }); // 2026-12-06-i: 시험 버튼은 개발자 모드에서만
   await p.click('#ai-payload-btn'); await p.waitForTimeout(800);
   const payloadTxt = await p.textContent('#ai-payload'); log('보낼 내용 첫 줄들:', payloadTxt.split('\n').slice(0, 2).join(' | '));
   await p.click('#ai-payload-btn');

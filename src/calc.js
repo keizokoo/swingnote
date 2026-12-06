@@ -25,9 +25,11 @@ const GC = (() => {
   // 규칙: ①손이 가장 빨리 내려오는 프레임 = 다운스윙 ②그 뒤 0.27초 안 손이 가장 낮은 곳 = 임팩트 무렵
   // ③그 앞 0.85초 안 손이 가장 높은 곳 근처 정지 구간의 3/4 지점 = 톱 ④톱→임팩트 높이차 25%/35% 지점 = P5/P6
   // ⑤톱 앞에서 손이 어드레스 높이를 벗어나기 직전 - 0.2초 = 어드레스 ⑥임팩트 0.33초 뒤 몸이 멈춘 가장 긴 구간에서, 멈춘 뒤 0.33초(자세가 완전히 잡힌 때) = 피니시
-  function detectPhases(wyRaw, energyRaw, fps){
-    fps = fps || 30;
-    const n = wyRaw.length, notes = [];
+  // opt(2026-12-06-i, 없으면 예전과 같음): { gap: P5↔P6 최소 간격(프레임), topWin: 톱을 리드손목 최고점 ±몇 프레임 안으로(0=끔),
+  //   lead: 리드손목 높이[], hip: 트레일 골반 높이[], knee: 트레일 무릎 높이[], vis: 리드손목 인식 확률[], p6Thigh: 골반→무릎 사이 몇 % 지점에 처음 닿으면 P6 }
+  function detectPhases(wyRaw, energyRaw, fps, opt){
+    fps = fps || 30; opt = opt || {};
+    const n = wyRaw.length, notes = [], issues = [];
     // 고속 촬영(GDR 120fps 등): 프레임 간격이 짧아 한 프레임 차이가 작으므로 창 크기를 fps/30배로 넓힌다(30fps는 예전과 동일)
     const h = Math.max(1, Math.round(fps / 30));
     const s = h > 1 ? medianK(interp(wyRaw), h) : median3(interp(wyRaw));
@@ -49,9 +51,37 @@ const GC = (() => {
       while (a - 1 >= lo && r[a - 1] <= lim) a--; while (z + 1 <= k && r[z + 1] <= lim) z++;
       top = a + Math.round(0.75 * (z - a)); topY = r[top]; }
     if (amp < 0.05) notes.push('손 높이 변화가 작아 신뢰도 낮음');
-    let p5 = impact, p6 = impact;
+    // [2026-12-06-i] 톱 = 리드손목이 가장 높은 프레임 ±topWin 안(설정값, 0이면 끔). 고속 촬영은 톱에서 손이 0.3초 가까이 거의 같은 높이라
+    // '가장 높은 한 프레임'이 흔들림으로 정해져서(GDR 2: 최고점 f172 vs 눈으로 확인한 톱 f208) 기본값을 끔으로 둔다.
+    const topWin = isNum(opt.topWin) ? opt.topWin : 0;
+    if (topWin > 0) {
+      const lead = opt.lead && opt.lead.some(isNum) ? (h > 1 ? medianK(interp(opt.lead), Math.round(h / 2)) : interp(opt.lead)) : r;
+      const pk = argExt(lead, k - Math.round(0.85 * fps), k, (a, b) => a < b);
+      if (pk >= 0 && Math.abs(top - pk) > topWin) { top = pk + Math.sign(top - pk) * topWin; topY = r[top]; notes.push(`톱을 리드손목 최고점(f${pk}) ±${topWin} 안으로 맞춤`); }
+    }
+    let p5 = -1, p6 = -1;
     for (let i = top + 1; i <= impact; i++) if (s[i] >= topY + 0.25 * amp) { p5 = i; break; }
     for (let i = top + 1; i <= impact; i++) if (s[i] >= topY + 0.35 * amp) { p6 = i; break; }
+    if (p5 < 0 || p6 < 0) issues.push('P5·P6 높이 기준을 못 찾음');
+    if (p6 < 0) p6 = impact - 1; if (p5 < 0) p5 = p6 - 1;
+    // [2026-12-06-i] P6 후보 = 다운스윙 중 리드손목이 트레일 골반~무릎 사이 상단(허벅지 높이)에 처음 닿은 프레임. 클럽은 자동으로 못 찾으므로 '후보'.
+    // 골반·무릎·손목 인식이 있을 때만 쓰고, 높이 비율(35%) 기준과 0.1초 넘게 다르면 '수동 확인'으로 돌린다.
+    const L = opt.lead && opt.lead.some(isNum) ? interp(opt.lead) : null, HP = opt.hip && opt.hip.some(isNum) ? interp(opt.hip) : null, KN = opt.knee && opt.knee.some(isNum) ? interp(opt.knee) : null;
+    if (L && HP && KN) {
+      const hipY = median(HP.slice(top, impact + 1)), kneeY = median(KN.slice(top, impact + 1));
+      if (isNum(hipY) && isNum(kneeY) && kneeY > hipY) {
+        const lim = hipY + (isNum(opt.p6Thigh) ? opt.p6Thigh : 0.1) * (kneeY - hipY), Ls = h > 1 ? medianK(L, Math.round(h / 2)) : L;
+        let q = -1; for (let i = top + 1; i <= impact; i++) if (Ls[i] >= lim) { q = i; break; }
+        if (q < 0) issues.push('리드손목이 허벅지 높이에 닿는 프레임을 못 찾음(높이 비율 기준 사용)');
+        else { if (Math.abs(q - p6) > Math.round(0.1 * fps)) issues.push(`P6 두 기준이 다름(허벅지 f${q} / 높이 비율 f${p6})`); p6 = q; }
+      } else issues.push('골반·무릎 위치가 이상해 P6 허벅지 기준을 못 씀');
+    }
+    // [2026-12-06-i] 순서 강제: 톱 < P5 < P6 < 임팩트, P5↔P6 최소 간격(fps별 설정값). 예전엔 120fps에서 두 기준(25%·35%)을 같은 프레임에 넘어 P5 = P6이 될 수 있었음.
+    const gap = Math.max(1, isNum(opt.gap) ? Math.round(opt.gap) : Math.max(1, Math.round(fps / 40)));
+    p6 = Math.min(p6, impact - 1);
+    if (p5 > p6 - gap) { issues.push(`P5·P6가 ${p5 >= p6 ? '같은 프레임' : '너무 가까움'}(f${p5}/f${p6}) → P5를 f${p6 - gap}로 앞당김`); p5 = p6 - gap; }
+    if (p5 <= top) { p5 = top + 1; if (p6 - p5 < gap) p6 = Math.min(impact - 1, p5 + gap); }
+    if (isNum(opt.vis && opt.vis[top]) && opt.vis[top] < 0.5 || isNum(opt.vis && opt.vis[p6]) && opt.vis[p6] < 0.5) issues.push('톱·P6에서 리드손목 인식이 불확실');
     const addrY = median(s.slice(0, Math.max(5, Math.round(top * 0.5))));
     let ta = 0;
     for (let i = top; i >= 0; i--) if (s[i] >= addrY - 0.03 * (addrY - topY)) { ta = i; break; }
@@ -80,8 +110,56 @@ const GC = (() => {
         finish = Math.min(z, i0 + Math.round(0.33 * fps)); bestLen = z - i0 + 1; }
     }
     if (!bestLen) notes.push('피니시 정지 구간 없음 — 임팩트+1초로 대체');
-    const conf = Math.max(0, Math.min(1, amp / 0.15)) * (bestLen ? 1 : 0.8);
-    return { ok: true, address, top, p5, p6, impact, finish, conf: +conf.toFixed(2), notes };
+    const ph = { address, top, p5, p6, impact, finish };
+    phaseIssues(ph, gap).forEach(x => issues.push(x));
+    // 신뢰도: 손 높이 변화량 × 피니시 정지 구간 × (중복·역전·인식 불확실이 있으면 낮춤). 예전엔 순서가 틀려도 100%로 나왔음.
+    const conf = Math.max(0, Math.min(1, amp / 0.15)) * (bestLen ? 1 : 0.8) * Math.pow(0.6, Math.min(2, issues.length));
+    return Object.assign({ ok: true }, ph, { conf: +conf.toFixed(2), notes, issues, gap });
+  }
+  // 단계 순서 점검(자동·수동 모두): 어드레스 < 톱 < P5 < P6 < 임팩트 < 피니시, 같은 프레임 금지, P5↔P6 최소 간격
+  const PH_KEYS = ['address', 'top', 'p5', 'p6', 'impact', 'finish'], PH_NAME = { address: '어드레스', top: '톱', p5: 'P5', p6: 'P6', impact: '임팩트', finish: '피니시' };
+  function phaseIssues(ph, gap){
+    if (!ph) return ['단계 없음'];
+    const out = [];
+    for (let i = 1; i < PH_KEYS.length; i++) { const a = ph[PH_KEYS[i - 1]], b = ph[PH_KEYS[i]];
+      if (!isNum(a) || !isNum(b)) { out.push(PH_NAME[PH_KEYS[i]] + ' 프레임 없음'); continue; }
+      if (a === b) out.push(`${PH_NAME[PH_KEYS[i - 1]]}·${PH_NAME[PH_KEYS[i]]} 같은 프레임(f${a})`);
+      else if (a > b) out.push(`${PH_NAME[PH_KEYS[i - 1]]}(f${a})가 ${PH_NAME[PH_KEYS[i]]}(f${b})보다 뒤`); }
+    if (isNum(ph.p5) && isNum(ph.p6) && ph.p6 > ph.p5 && ph.p6 - ph.p5 < (gap || 1)) out.push(`P5↔P6 간격 ${ph.p6 - ph.p5}프레임(최소 ${gap})`);
+    return out;
+  }
+  // 샤프트(그립 끝→헤드) 기울기: 수평에서 몇 도(0~90), 헤드가 그립보다 위인지. 화면 비율(w,h) 보정.
+  function shaftTilt(grip, head, w, h){
+    const dx = (head[0] - grip[0]) * (w || 1), dy = (head[1] - grip[1]) * (h || 1);
+    if (!dx && !dy) return null;
+    return { deg: Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI, headAbove: dy < 0 };
+  }
+  // P6 검증: 샤프트가 수평 ±tol° 밖이면 P6가 아닐 수 있음. 헤드가 위 = 아직 덜 내려옴 → ▶(다음 프레임), 아래 = 지나침 → ◀
+  function p6Check(tilt, tol){
+    if (!tilt) return null; tol = isNum(tol) ? tol : 20;
+    return tilt.deg <= tol ? { ok: true, deg: tilt.deg } : { ok: false, deg: tilt.deg, dir: tilt.headAbove ? 'next' : 'prev' };
+  }
+  // 목표 판정(신뢰도와 별개): t = { type: 'max', good, warn }(|값| ≤ good 🟢, ≤ warn 🟡, 넘으면 🔴) 또는 { type: 'min', good, warn }(값 ≥ good 🟢, ≥ warn 🟡)
+  function metricState(v, t){
+    if (!isNum(v) || !t) return 'u';
+    if (t.type === 'min') return v >= t.good ? 'g' : v >= t.warn ? 'y' : 'r';
+    const a = Math.abs(v); return a <= t.good ? 'g' : a <= t.warn ? 'y' : 'r';
+  }
+  // 내 최근 평균 대비(작을수록 좋은 값): hist = 신뢰도 있는 지난 측정값(최근 순). minN개 미만이면 null(숫자만 표시)
+  function trend(cur, hist, minN, band, last){
+    const h = (hist || []).filter(isNum).slice(0, last || 10);
+    if (!isNum(cur) || h.length < (minN || 5)) return null;
+    const avg = h.reduce((s, x) => s + x, 0) / h.length, d = cur - avg;
+    return { avg, n: h.length, diff: d, state: Math.abs(d) <= (isNum(band) ? band : 3) ? 'same' : d < 0 ? 'better' : 'worse' };
+  }
+  // 직전 대비 급변(오류로 단정하지 않고 ⚪ 처리용)
+  const jump = (cur, prev, lim) => isNum(cur) && isNum(prev) && Math.abs(cur - prev) >= lim;
+  // 베스트 후보 점수: 판정 가능한 A 지표 평균(🟢1·🟡0.5·🔴0, ⚪ 제외) + 캐스팅 가감(내 평균보다 1° 적게 풀리면 +0.05, 최대 ±0.5).
+  // 캐스팅 기록이 5회 미만이면 가감 없음(손해도 이득도 없게). A 지표가 하나도 없으면 NaN(후보 아님)
+  function candScore(states, castTr){
+    const v = (states || []).filter(s => s === 'g' || s === 'y' || s === 'r').map(s => s === 'g' ? 1 : s === 'y' ? 0.5 : 0);
+    if (!v.length) return NaN;
+    return v.reduce((s, x) => s + x, 0) / v.length + (castTr && isNum(castTr.diff) ? Math.max(-0.5, Math.min(0.5, -castTr.diff * 0.05)) : 0);
   }
 
   // 손목 평균 높이와 프레임별 움직임량(주요 13점 평균 이동거리)
@@ -92,14 +170,17 @@ const GC = (() => {
     const imp = r1.impact * step, a = Math.min(imp - Math.round(0.9 * fps), r1.top * step - Math.round(0.1 * fps));
     return [Math.max(0, a), Math.min(n - 1, imp + Math.round(0.15 * fps))];
   }
-  function seriesFrom(poses){
-    const idx = [0, 11, 12, 13, 14, 15, 16, 23, 24];
+  // hand(2026-12-06-i): 'R'(기본) = 리드손목 왼쪽(15)·트레일 골반/무릎 오른쪽(24/26), 'L'은 좌우 반전
+  function seriesFrom(poses, hand){
+    const idx = [0, 11, 12, 13, 14, 15, 16, 23, 24], H = hand === 'L' ? { wr: 16, hp: 23, kn: 25 } : { wr: 15, hp: 24, kn: 26 };
     const wy = poses.map(p => p && p.lm ? (p.lm[15][1] + p.lm[16][1]) / 2 : null);
+    const at = (k, j) => poses.map(p => p && p.lm && p.lm[k] && isNum(p.lm[k][j]) ? p.lm[k][j] : null);
+    const lead = at(H.wr, 1), hip = at(H.hp, 1), knee = at(H.kn, 1), vis = at(H.wr, 2);
     const en = poses.map((p, i) => {
       const q = poses[i - 1]; if (!p || !p.lm || !q || !q.lm) return null;
       return idx.reduce((s, k) => s + Math.hypot(p.lm[k][0] - q.lm[k][0], p.lm[k][1] - q.lm[k][1]), 0) / idx.length;
     });
-    return { wy, en };
+    return { wy, en, lead, hip, knee, vis };
   }
 
   // 각도: 꼭짓점 v에서 a, b로 향하는 두 선의 사잇각(도). 화면 비율(w,h) 보정.
@@ -147,7 +228,7 @@ const GC = (() => {
     m = m || {}; ball = ball || {};
     const c = [];
     const add = (id, score, why) => { if (score > 0) c.push({ id, score: +score.toFixed(2), why }); };
-    if (isNum(m.castLoss)) add('casting', (m.castLoss - 15) / 15, `톱→P6 팔-샤프트 각이 ${m.castLoss.toFixed(0)}° 풀림(기준 15°)`);
+    if (isNum(m.castLoss)) add('casting', (m.castLoss - 15) / 15, `톱→P6 팔-샤프트 각이 ${m.castLoss.toFixed(0)}° 풀림(임시 기준 15°)`);
     if (isNum(ball.sideSpin)) add('slice', (ball.sideSpin - 500) / 500, `사이드스핀 R${ball.sideSpin.toFixed(0)}rpm(기준 500)`);
     if (isNum(ball.faceOpen)) add('slice', (ball.faceOpen - 3) / 3, `페이스 ${ball.faceOpen.toFixed(1)}° 열림(기준 3°)`);
     // 아래 기준값(4·5·12cm)은 시연용 가정값 — 광각·2D라 실제 영상이 10개 이상 모이면 다시 맞춘다
@@ -207,7 +288,7 @@ const GC = (() => {
     // stamp(초 단위)가 같으면 같은 스윙을 다른 각도에서 찍은 '짝 영상'(QED는 뒤쪽·정면 2개를 내보냄)
     return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, source: src, stamp: m[1] + m[2] + m[3] + m[4] + m[5] + (m[6] || '') };
   }
-  return { LM, median, interp, median3, meanK, detectPhases, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  return { LM, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;
