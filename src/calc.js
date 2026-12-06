@@ -308,7 +308,8 @@ const GC = (() => {
   // 짝 2개: 점수 차가 0.08 이상이면 [첫째, 둘째] 방향, 애매하면 null
   function pairView(a, b){ if (!isNum(a) || !isNum(b) || Math.abs(a - b) < 0.08) return null; return a > b ? ['FO', 'DTL'] : ['DTL', 'FO']; }
   // 혼자: 확실할 때만 방향, 애매하면 ''(기존 값 유지)
-  function soloView(s){ return !isNum(s) ? '' : s >= 0.6 ? 'FO' : s <= 0.35 ? 'DTL' : ''; }
+  // [2026-12-06-r] 0.6 → 0.5: 실제 정면 영상 0.584(17:13 GDR)가 '애매'로 빠졌음. 실제 정면 0.58~0.71 · 뒤쪽 0.12~0.15
+  function soloView(s){ return !isNum(s) ? '' : s >= 0.5 ? 'FO' : s <= 0.35 ? 'DTL' : ''; }
   // QED_20251022120747045_15753.mp4 → 2025-10-22 12:07
   function parseName(name){
     const m = /(20\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?/.exec(name || '');
@@ -358,29 +359,31 @@ const GC = (() => {
     if (xs.length >= 3 && isNum(xa)) { out.impHand = +(median(xs) - xa).toFixed(2); out.impSpread = +(Math.max(...xs) - Math.min(...xs)).toFixed(2); }
     return out;
   }
-  // [2026-12-06-q] 캐스팅 진단: 숫자 3개 → 원인 1개 → 드릴. 기준값은 임시(T로 바꿀 수 있음). f = { p6Ok: P6가 샤프트 수평으로 확인됨, castRel: 2탭 값 신뢰 }
+  // [2026-12-06-q] 캐스팅 진단: 숫자 → 원인 1개 → 드릴. 기준값은 임시(T로 바꿀 수 있음). f = { p6Ok: P6가 샤프트 수평으로 확인됨, castRel: 톱 2탭 신뢰, p6DegOk: P6 2탭이 그 P6 프레임·샤프트 수평 }
+  // [2026-12-06-r] '톱→P6 풀린 각'은 판정에서 뺌: 정면에서 톱은 팔이 뒤로 누워 원근으로 각이 작게(28~49°) 찍혀, 손목을 잘 지켜도 손실이 크게 나옴.
+  //   대신 P6 팔–샤프트 각 자체(일직선 180°, L자 90°)로 봄 — P6는 샤프트가 화면과 나란해 원근 영향이 적음
   // 원인 우선순위: 톱 꺾임 부족(꺾지 않았으면 풀 것도 없음) → 전환에서 일찍 풀림 → 임팩트 플립
-  const CAST_T = { topDeg: [100, 115], loss: [10, 15], p6Hand: [0.85, 0.7], impHand: [0, -0.1], spread: 0.25 };
+  const CAST_T = { topDeg: [100, 115], p6Deg: [110, 130], p6Hand: [0.85, 0.7], impHand: [0, -0.1], spread: 0.25 };
   function castReport(m, f, T){
     m = m || {}; f = f || {}; T = Object.assign({}, CAST_T, T || {});
     const hi = (v, t) => v <= t[0] ? 'g' : v <= t[1] ? 'y' : 'r', lo = (v, t) => v >= t[0] ? 'g' : v >= t[1] ? 'y' : 'r';
     const top = m.tap_top && isNum(m.tap_top.deg) ? m.tap_top.deg : NaN, items = [];
     items.push({ k: 'topDeg', v: top, st: !isNum(top) ? 'u' : f.castRel ? hi(top, T.topDeg) : 'u', why: !isNum(top) ? '톱 2탭 필요' : f.castRel ? '' : '2탭 확인 필요' });
-    items.push({ k: 'loss', v: m.castLoss, st: !isNum(m.castLoss) ? 'u' : f.castRel ? hi(m.castLoss, T.loss) : 'u', why: !isNum(m.castLoss) ? '톱·P6 2탭 필요' : f.castRel ? '' : '2탭 확인 필요' });
+    const p6d = m.tap_p6 && isNum(m.tap_p6.deg) ? m.tap_p6.deg : NaN;
+    items.push({ k: 'p6Deg', v: p6d, st: !isNum(p6d) ? 'u' : f.p6DegOk ? hi(p6d, T.p6Deg) : 'u', why: !isNum(p6d) ? 'P6 2탭 필요' : f.p6DegOk ? '' : 'P6 2탭을 지금 P6 프레임(샤프트 수평)에서 다시' });
     items.push({ k: 'p6Hand', v: m.p6Hand, st: !isNum(m.p6Hand) ? 'u' : f.p6Ok ? lo(m.p6Hand, T.p6Hand) : 'u', why: !isNum(m.p6Hand) ? '자세 인식 없음' : f.p6Ok ? '' : 'P6를 샤프트 수평으로 확인 필요' });
     const noisy = isNum(m.impSpread) && m.impSpread > T.spread;
     items.push({ k: 'impHand', v: m.impHand, st: !isNum(m.impHand) ? 'u' : noisy ? 'u' : lo(m.impHand, T.impHand), why: !isNum(m.impHand) ? '자세 인식 없음' : noisy ? '임팩트가 흐려 흔들림이 큼' : '' });
     const st = k => items.find(x => x.k === k).st, bad = k => st(k) === 'r' || st(k) === 'y';
     let cause = null;
     if (st('topDeg') === 'r') cause = { id: 'hinge', why: `톱에서 팔–샤프트 각 ${top.toFixed(0)}°(목표 ${T.topDeg[0]}° 이하) — 손목을 덜 꺾음` };
-    else if (st('loss') === 'r' || st('p6Hand') === 'r' || (bad('loss') && bad('p6Hand'))) cause = { id: 'early', why: [st('p6Hand') !== 'g' && isNum(m.p6Hand) && f.p6Ok ? `샤프트가 수평일 때 손이 아직 높음(${m.p6Hand.toFixed(2)}, 목표 ${T.p6Hand[0]} 이상)` : '', isNum(m.castLoss) && f.castRel && st('loss') !== 'g' ? `톱→P6 손목 각 ${m.castLoss.toFixed(0)}° 풀림(목표 ${T.loss[0]}° 이하)` : ''].filter(Boolean).join(' · ') };
+    else if (st('p6Deg') === 'r' || st('p6Hand') === 'r' || (bad('p6Deg') && bad('p6Hand'))) cause = { id: 'early', why: [st('p6Hand') !== 'g' && st('p6Hand') !== 'u' ? `샤프트가 수평일 때 손이 아직 높음(${m.p6Hand.toFixed(2)}, 목표 ${T.p6Hand[0]} 이상)` : '', st('p6Deg') !== 'g' && st('p6Deg') !== 'u' ? `P6 팔–샤프트 각 ${p6d.toFixed(0)}°(L자 90°, 목표 ${T.p6Deg[0]}° 이하) — 손목이 많이 풀림` : ''].filter(Boolean).join(' · ') };
     else if (st('impHand') === 'r') cause = { id: 'flip', why: `임팩트 때 앞손이 어드레스보다 몸통의 ${Math.abs(m.impHand * 100).toFixed(0)}%만큼 뒤 — 손목을 튕겨 침` };
-    else if (bad('p6Hand') || bad('loss') || bad('impHand') || bad('topDeg')) cause = { id: bad('topDeg') ? 'hinge' : bad('p6Hand') || bad('loss') ? 'early' : 'flip', why: '목표에 조금 못 미침(🟡)', mild: true };
+    else if (bad('p6Hand') || bad('p6Deg') || bad('impHand') || bad('topDeg')) cause = { id: bad('topDeg') ? 'hinge' : bad('p6Hand') || bad('p6Deg') ? 'early' : 'flip', why: '목표에 조금 못 미침(🟡)', mild: true };
     const known = items.filter(x => x.st !== 'u').length;
     // 다음 목표: 원인 숫자를 목표 쪽으로 한 칸(목표를 넘지 않게)
     let next = '';
-    if (cause && cause.id === 'early' && isNum(m.p6Hand) && f.p6Ok) next = `P6 손 높이 ${m.p6Hand.toFixed(2)} → ${Math.min(T.p6Hand[0], m.p6Hand + 0.1).toFixed(2)}`;
-    else if (cause && cause.id === 'early' && isNum(m.castLoss)) next = `톱→P6 손실 ${m.castLoss.toFixed(0)}° → ${Math.max(T.loss[0], m.castLoss - 5).toFixed(0)}°`;
+    if (cause && cause.id === 'early') next = [st('p6Deg') !== 'u' && st('p6Deg') !== 'g' ? `P6 팔–샤프트 각 ${p6d.toFixed(0)}° → ${Math.max(T.p6Deg[0], p6d - 15).toFixed(0)}°` : '', st('p6Hand') !== 'u' && st('p6Hand') !== 'g' ? `P6 손 높이 ${m.p6Hand.toFixed(2)} → ${Math.min(T.p6Hand[0], m.p6Hand + 0.1).toFixed(2)}` : ''].filter(Boolean).join(' · ');
     else if (cause && cause.id === 'hinge') next = `톱 각 ${top.toFixed(0)}° → ${Math.max(T.topDeg[0], top - 10).toFixed(0)}°`;
     else if (cause && cause.id === 'flip') next = `임팩트 손 ${m.impHand.toFixed(2)} → ${Math.min(T.impHand[0], m.impHand + 0.05).toFixed(2)}`;
     return { items, cause, known, next, T };

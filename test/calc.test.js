@@ -81,7 +81,8 @@ const within = (name, got, exp, tol) => { const ok = Math.abs(got - exp) <= tol;
   eq('방향 점수: 앞 0.708 / 뒤 0.146', [sF, sD], [0.708, 0.146]);
   eq('짝 비교: (뒤, 앞) 순서로 넣어도 [DTL, FO]', GC.pairView(sD, sF), ['DTL', 'FO']);
   eq('짝 비교: 차이 0.08 미만이면 판단 안 함', GC.pairView(0.5, 0.45), null);
-  eq('혼자: 0.708=FO / 0.146=DTL / 0.45=애매', [GC.soloView(sF), GC.soloView(sD), GC.soloView(0.45)], ['FO', 'DTL', '']); }
+  eq('혼자: 0.708=FO / 0.146=DTL / 0.45=애매', [GC.soloView(sF), GC.soloView(sD), GC.soloView(0.45)], ['FO', 'DTL', '']);
+  eq('[r] 실제 영상: 정면 0.584·0.608·0.655 / 뒤쪽 0.117·0.118', [0.584, 0.608, 0.655, 0.117, 0.118].map(GC.soloView), ['FO', 'FO', 'FO', 'DTL', 'DTL']); }
 // 13) [2026-12-06-i] 단계 순서·P5↔P6 최소 간격·신뢰도 — 120fps에서 손이 25%·35% 높이를 한 프레임에 지나가면 예전엔 P5 = P6(f206), 신뢰도 100%
 { const wy = [], en = []; for (let i = 0; i < 400; i++) { wy.push(i < 100 ? 0.6 : i < 160 ? 0.6 - 0.4 * (i - 99) / 60 : i < 204 ? 0.2 : i < 206 ? 0.22 : i < 212 ? 0.5 + 0.02 * (i - 206) : 0.3); en.push(i >= 100 && i <= 230 ? 0.02 : 0.001); }
   const r = GC.detectPhases(wy, en, 120, { gap: 3 });
@@ -157,8 +158,10 @@ eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })
   eq('P6 손 0.55(확인됨) → 원인 = 일찍 풀림, 다음 목표 0.65', [c(R({ p6Hand: 0.55 }, { p6Ok: true })), R({ p6Hand: 0.55 }, { p6Ok: true }).next], ['early', 'P6 손 높이 0.55 → 0.65']);
   eq('P6 미확인 → 판정 안 함(⚪)', [c(R({ p6Hand: 0.55 }, {})), R({ p6Hand: 0.55 }, {}).items.find(x => x.k === 'p6Hand').st], [null, 'u']);
   eq('톱 각 125°(2탭 신뢰) → 원인 = 톱 꺾임 부족(우선)', c(R({ tap_top: { deg: 125 }, castLoss: 30, p6Hand: 0.5 }, { p6Ok: true, castRel: true })), 'hinge');
+  eq('[r] P6 팔–샤프트 145°(그 P6에서 잰 2탭) → 일찍 풀림 · 다음 목표 130°', [c(R({ tap_p6: { deg: 145 } }, { p6DegOk: true })), R({ tap_p6: { deg: 145 } }, { p6DegOk: true }).next], ['early', 'P6 팔–샤프트 각 145° → 130°']);
+  eq('[r] P6 2탭이 다른 프레임이면 판정 안 함 · 톱→P6 손실(정면 원근)은 판정에 안 씀', [c(R({ tap_p6: { deg: 145 } }, {})), c(R({ castLoss: 100 }, { castRel: true }))], [null, null]);
   eq('임팩트 손 −0.2(흔들림 작음) → 플립 / 흔들림 큼 → ⚪', [c(R({ impHand: -0.2, impSpread: 0.1 }, {})), c(R({ impHand: -0.2, impSpread: 0.4 }, {}))], ['flip', null]);
-  eq('모두 목표 안 → 원인 없음', c(R({ tap_top: { deg: 95 }, castLoss: 5, p6Hand: 0.9, impHand: 0.05, impSpread: 0.1 }, { p6Ok: true, castRel: true })), null); }
+  eq('모두 목표 안 → 원인 없음', c(R({ tap_top: { deg: 95 }, tap_p6: { deg: 100 }, p6Hand: 0.9, impHand: 0.05, impSpread: 0.1 }, { p6Ok: true, castRel: true, p6DegOk: true })), null); }
 // 19) [2026-12-06-m] 단계 기준 자세 점검(오른손: 앞손 15, 앞어깨 11, 오른 골반 24·무릎 26). 어깨 y 0.3 · 골반 0.55 · 무릎 0.75
 { const B = (wx, wy) => { const l = Array.from({ length: 33 }, () => [0.5, 0.5, 0.9]); l[11] = [0.55, 0.3, 0.9]; l[12] = [0.45, 0.3, 0.9]; l[23] = [0.53, 0.55, 0.9]; l[24] = [0.47, 0.55, 0.9]; l[25] = [0.53, 0.75, 0.9]; l[26] = [0.47, 0.75, 0.9]; l[15] = [wx, wy, 0.9]; return l; };
   const ok = (k, l, ad) => GC.poseLook(k, l, ad || null, 'R', 1).map(x => x.ok);
