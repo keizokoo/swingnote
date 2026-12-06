@@ -183,6 +183,24 @@ const GC = (() => {
     return { wy, en, lead, hip, knee, vis };
   }
 
+  // [2026-12-06-k] 여러 사람이 잡히면 골퍼 고르기. 연습장 영상은 뒤에 지나가는 사람이 있어, 스윙 중(팔이 얼굴을 가리고 흐릴 때)
+  // 자세 인식이 뒤 사람으로 튀었음(GDR 7I 16:27: f293·f323·f479 뼈대가 왼쪽 기둥 쪽 사람). 
+  // cands = 사람별 관절 [[x,y,vis]…], ref = 가까운 프레임에서 고른 골퍼 { hx, hy, sz }(골반 중심·몸통 길이, 화면 비율 보정 전 0~1).
+  // ref 없음: 몸통이 가장 긴 사람(카메라에 가장 가까운 골퍼). ref 있음: 골반 중심 거리/몸통 + 크기 차이(로그)가 가장 작은 사람,
+  // 그 값이 maxScore(기본 1 = 몸통 길이만큼 벗어남)를 넘으면 골퍼가 아님 → -1(이 프레임은 인식 실패로 보고 앞뒤로 메움)
+  function personBox(l){
+    if (!l || !l[11] || !l[24]) return null;
+    const hx = (l[23][0] + l[24][0]) / 2, hy = (l[23][1] + l[24][1]) / 2, sx = (l[11][0] + l[12][0]) / 2, sy = (l[11][1] + l[12][1]) / 2, sz = Math.hypot(sx - hx, sy - hy);
+    return sz > 0 ? { hx, hy, sz } : null;
+  }
+  function pickPerson(cands, ref, maxScore){
+    const bx = (cands || []).map(personBox); let best = -1, bs = Infinity;
+    bx.forEach((b, i) => { if (!b) return;
+      const sc = ref ? Math.hypot(b.hx - ref.hx, b.hy - ref.hy) / ref.sz + Math.abs(Math.log(b.sz / ref.sz)) : -b.sz;
+      if (sc < bs) { bs = sc; best = i; } });
+    if (best >= 0 && ref && bs > (isNum(maxScore) ? maxScore : 1)) return -1;
+    return best;
+  }
   // 각도: 꼭짓점 v에서 a, b로 향하는 두 선의 사잇각(도). 화면 비율(w,h) 보정.
   function angleAt(v, a, b, w, h){
     w = w || 1; h = h || 1;
@@ -288,7 +306,7 @@ const GC = (() => {
     // stamp(초 단위)가 같으면 같은 스윙을 다른 각도에서 찍은 '짝 영상'(QED는 뒤쪽·정면 2개를 내보냄)
     return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, source: src, stamp: m[1] + m[2] + m[3] + m[4] + m[5] + (m[6] || '') };
   }
-  return { LM, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  return { LM, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;

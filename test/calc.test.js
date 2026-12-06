@@ -118,4 +118,11 @@ eq('급변: 회전 31° 차이 ≥ 30', [GC.jump(100, 69, 30), GC.jump(100, 75, 
 near('후보 점수', GC.candScore(['g', 'y', 'u'], { diff: -4 }), 0.95, 0.001);
 near('캐스팅 기록 부족 → 가감 없음', GC.candScore(['g', 'y', 'u'], null), 0.75, 0.001);
 eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })), true);
+// 18) [2026-12-06-k] 골퍼 고르기: 골퍼(가운데, 몸통 0.30) vs 뒤 사람(왼쪽, 몸통 0.12)
+{ const P = (cx, sy, hy) => { const l = Array.from({ length: 33 }, () => [cx, 0.5, 0.9]); l[11] = [cx - 0.05, sy, 0.9]; l[12] = [cx + 0.05, sy, 0.9]; l[23] = [cx - 0.04, hy, 0.9]; l[24] = [cx + 0.04, hy, 0.9]; return l; };
+  const golfer = P(0.5, 0.25, 0.55), back = P(0.2, 0.40, 0.52), ref = GC.personBox(golfer);
+  eq('처음: 몸통이 긴 사람 = 골퍼(순서 상관없이)', [GC.pickPerson([back, golfer], null), GC.pickPerson([golfer, back], null)], [1, 0]);
+  eq('골퍼 기준이 있으면 뒤 사람이 먼저 나와도 골퍼', GC.pickPerson([back, golfer], ref), 1);
+  eq('뒤 사람만 잡힘 → 골퍼 아님(-1, 앞뒤로 메움)', GC.pickPerson([back], ref), -1);
+  eq('골퍼가 조금 움직임(골반 0.03) → 골퍼', GC.pickPerson([P(0.53, 0.26, 0.56)], ref), 0); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

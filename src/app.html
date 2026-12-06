@@ -526,7 +526,7 @@ input[type=range]{width:100%;height:36px}
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -855,7 +855,7 @@ const Pose = { lm: null, model: null,
     if (this.lm && this.model === CFG.model) return this.lm;
     const vision = await import(MP_BASE + '/vision_bundle.mjs');
     const fs = await vision.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
-    const opts = d => ({ baseOptions: { modelAssetPath: MODEL_URL[CFG.model] || MODEL_URL.full, delegate: d }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3 });
+    const opts = d => ({ baseOptions: { modelAssetPath: MODEL_URL[CFG.model] || MODEL_URL.full, delegate: d }, runningMode: 'IMAGE', numPoses: 3, minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3 });
     try { this.lm = await vision.PoseLandmarker.createFromOptions(fs, opts('GPU')); } catch (e) { this.lm = await vision.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
     this.model = CFG.model; return this.lm;
   }
@@ -876,27 +876,48 @@ async function analyze(rec){
     const ctx = cv.getContext('2d', { willReadFrequently: false }), frames = new Array(n).fill(null), t0 = performance.now();
     // 고속 촬영(GDR 120fps 등)은 4프레임마다 1차로 훑고(30fps 상당), 다운스윙 앞뒤만 전부 인식 → 인식 횟수 약 1/3
     const step = Math.max(1, Math.round(rec.fps / 30)); let done = 0, total = Math.ceil(n / step);
+    const raw = new Array(n).fill(null);
+    // 골퍼 고르기: 앞 40% 안에서 몸통이 가장 긴 사람(어드레스 때 카메라에 가장 가까운 골퍼)에서 시작해, 앞뒤로 이어지는 사람만 따라감
+    const resolve = () => {
+      let seed = -1, sz = 0;
+      for (let i = 0; i < n; i++) if (raw[i]) raw[i].forEach(c => { const b = GC.personBox(c.lm); if (b && i < n * 0.4 && b.sz > sz) { sz = b.sz; seed = i; } });
+      if (seed < 0) for (let i = 0; i < n; i++) if (raw[i]) raw[i].forEach(c => { const b = GC.personBox(c.lm); if (b && b.sz > sz) { sz = b.sz; seed = i; } });
+      if (seed < 0) return;
+      const walk = (from, to, d) => { let ref = null;
+        for (let i = from; d > 0 ? i <= to : i >= to; i += d) { if (!raw[i]) continue;
+          const k = GC.pickPerson(raw[i].map(c => c.lm), ref, 1);
+          if (k >= 0) { frames[i] = { lm: raw[i][k].lm, w: raw[i][k].w }; ref = GC.personBox(raw[i][k].lm); } else frames[i] = 0; } };
+      walk(seed, n - 1, 1); walk(seed, 0, -1);
+    };
     const detectAt = async i => {
       if (i < 0 || i >= n || frames[i] !== null) return;
       await seekVideo(i); ctx.drawImage(v, 0, 0, cv.width, cv.height);
       let res = null; try { res = pl.detect(cv); } catch (e) { res = null; }
-      const lm = res && res.landmarks && res.landmarks[0], w = res && res.worldLandmarks && res.worldLandmarks[0];
-      frames[i] = lm ? { lm: lm.map(p => [r4(p.x), r4(p.y), Math.round(p.visibility * 100) / 100]), w: w ? w.map(p => [r4(p.x), r4(p.y), r4(p.z)]) : null } : 0; // 0 = 인식 시도했지만 사람 못 찾음
+      // 2026-12-06-k: 잡힌 사람을 모두 보관 → resolve()가 골퍼만 골라 frames에 넣음(예전: 첫 번째 사람 = 뒤에 지나가는 사람일 때가 있었음)
+      const L = (res && res.landmarks) || [], Wl = (res && res.worldLandmarks) || [];
+      raw[i] = L.map((lm, k) => ({ lm: lm.map(p => [r4(p.x), r4(p.y), Math.round(p.visibility * 100) / 100]), w: Wl[k] ? Wl[k].map(p => [r4(p.x), r4(p.y), r4(p.z)]) : null }));
+      frames[i] = 0; // 0 = 인식 시도함(골퍼는 resolve가 정함)
       done++; if (done % 3 === 0) { bar.style.width = Math.min(99, 100 * done / total) + '%'; txt.textContent = `프레임 ${done}/${total} 자세 인식 중…` + (step > 1 ? ` (${rec.fps}fps — 건너뛰며 1차)` : ''); await new Promise(r => setTimeout(r, 0)); }
     };
     for (let i = 0; i < n; i += step) await detectAt(i);
+    resolve();
     if (step > 1) {
       const sub = frames.filter((_, i) => i % step === 0).map(f => f || null), s1 = GC.seriesFrom(sub), r1 = GC.detectPhases(s1.wy, s1.en, rec.fps / step);
       const win = GC.denseWindow(r1, step, rec.fps, n);
       if (win) { total = done + (win[1] - win[0] + 1) - Math.ceil((win[1] - win[0] + 1) / step); for (let i = win[0]; i <= win[1]; i++) await detectAt(i); }
+      resolve();
     }
     for (let i = 0; i < n; i++) if (frames[i] === 0) frames[i] = null;
     let s = GC.seriesFrom(frames, CFG.hand), ph = GC.detectPhases(s.wy, s.en, rec.fps, phOpt(rec.fps, s));
-    if (step > 1 && ph.ok) { for (const p of PHASES) await detectAt(ph[p.k]); for (let i = 0; i < n; i++) if (frames[i] === 0) frames[i] = null; } // 측정에 쓰는 단계 프레임은 꼭 인식
+    if (step > 1 && ph.ok) { for (const p of PHASES) await detectAt(ph[p.k]); resolve(); for (let i = 0; i < n; i++) if (frames[i] === 0) frames[i] = null; } // 측정에 쓰는 단계 프레임은 꼭 인식
+    // 스윙 구간(톱 0.3초 앞 ~ 임팩트 0.3초 뒤)에서 골퍼를 놓친 비율 — 20% 넘으면 '수동 확인'
+    let lost = 0;
+    if (ph.ok) { let tried = 0, miss = 0; for (let i = Math.max(0, ph.top - Math.round(0.3 * rec.fps)); i <= Math.min(n - 1, ph.impact + Math.round(0.3 * rec.fps)); i++) if (raw[i]) { tried++; if (!frames[i]) miss++; } lost = tried ? miss / tried : 0; }
     Det.poses = frames; await IDB.put('poses', rec.id, { frames });
     rec.w = v.videoWidth; rec.h = v.videoHeight;
     if (!ph.ok) { txt.textContent = '자동 추출 실패: ' + ph.notes.join(', ') + ' — ◀ ▶로 직접 지정해 주세요.'; rec.phases = rec.phases || { address: 0, top: Math.round(n * .55), p5: Math.round(n * .6), p6: Math.round(n * .62), impact: Math.round(n * .65), finish: n - 1 }; rec.conf = 0; rec.issues = ['자동 추출 실패']; }
-    else { rec.phases = {}; PHASES.forEach(p => { rec.phases[p.k] = ph[p.k]; }); rec.conf = ph.conf; rec.notes = ph.notes; rec.issues = ph.issues || []; }
+    else { rec.phases = {}; PHASES.forEach(p => { rec.phases[p.k] = ph[p.k]; }); rec.conf = ph.conf; rec.notes = ph.notes; rec.issues = ph.issues || [];
+      rec.lost = Math.round(lost * 100) / 100; if (lost > 0.2) { rec.issues.push(`스윙 중 ${Math.round(lost * 100)}% 프레임에서 골퍼를 못 찾음(흐림·뒤 사람)`); rec.conf = +(rec.conf * 0.6).toFixed(2); } }
     delete rec.phaseOk; // 다시 추출하면 '단계 확인했어요'도 다시
     rec.auto = Object.assign({}, rec.phases); rec.model = CFG.model;
     rec.viewScore = GC.viewScore(frames, rec.phases.address, rec.fps, rec.w, rec.h); const vfix = autoView(rec);
