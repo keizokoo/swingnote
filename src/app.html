@@ -542,7 +542,7 @@ input[type=range]{width:100%;height:36px}
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-o (P5·P6 자동 추출 규칙을 실제 영상(GDR 7I 17:13, 정희님이 고친 단계)으로 맞춤: 톱→임팩트 손 높이 47%·74%에 가장 가까운 프레임 · 허벅지 기준은 점검만 · 영상 실제 fps 자동 확인(16:27 GDR = 30fps였음 → 30fps로 다시 분석) · 임팩트에서 손이 어드레스 높이로 75% 못 돌아오면 ⚠ 임팩트 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -812,7 +812,7 @@ function renderDetail(){
   $('an-title').textContent = `${r.date} ${r.time} · ${r.club} · ${r.source}`;
   const pr = pairOf(r); $('an-pair').hidden = !pr; if (pr) $('an-pair').textContent = '↔ 짝 ' + (pr.view === 'FO' ? '정면' : '뒤쪽');
   $('an-best').textContent = r.best ? '⭐ 베스트' : '☆ 베스트'; $('an-best').className = 'chip' + (r.best ? ' bonus' : '');
-  $('f-err').textContent = `${r.fps}fps · ±1프레임(${Math.round(1000 / r.fps)}ms) 오차`;
+  $('f-err').textContent = `${r.fps}fps${r.fpsAuto ? '(영상에서 확인)' : ''} · ±1프레임(${Math.round(1000 / r.fps)}ms) 오차`;
   const kf = kfState(r);
   $('phase-strip').innerHTML = PHASES.map(p => {
     const dr = Det.draft && Det.draft[p.k] != null, f = r.phases ? (dr ? Det.draft[p.k] : r.phases[p.k]) : null, moved = r.phases && r.auto && r.auto[p.k] !== f, im = dr && Det.dimg[p.k] ? Det.dimg[p.k] : Det.imgs[p.k];
@@ -937,12 +937,14 @@ const r4 = x => Math.round(x * 1e4) / 1e4;
 // 예전엔 추출 중에 고친 단계가 추출이 끝날 때 자동 값으로 덮어써졌고(정희님 '고치고 왔다갔다하면 초기화'), ◀▶가 추출과 같은 영상을 움직여 꼬였음
 let AnBusy = null;
 function busyStop(){ if (!AnBusy) return false; toast('⏳ 자동 추출 중이에요 — 끝난 뒤에 고쳐 주세요(지금 고치면 추출이 끝날 때 덮어써져요)', 3500); return true; }
-async function analyze(rec){
+function analyze(rec, again){ return analyzeFps(rec, again); }
+async function analyzeOnce(rec, again){
   if (!rec || !rec.hasVideo) { toast('원본 영상이 없어 다시 분석할 수 없어요.'); return; }
   if (AnBusy) { toast('⏳ 다른 자동 추출이 끝난 뒤에 해 주세요.'); return; }
+  let redoFps = 0; // 2026-12-06-o: 영상이 실제로 더 낮은 fps면 그 fps로 처음부터 다시
   if (Det.rec === rec && Det.draft) { if (!confirm(`저장하지 않은 단계 변경 ${draftN()}개를 버리고 다시 자동 추출할까요?`)) return; clearDraft(); }
   const moved = rec.phases && rec.auto ? PHASES.filter(p => rec.auto[p.k] !== rec.phases[p.k]) : [];
-  if (moved.length && !confirm(`직접 고친 단계 ${moved.length}개(${moved.map(p => p.label).join('·')})가 자동 값으로 바뀌어요. 다시 자동 추출할까요?`)) return;
+  if (moved.length && !again && !confirm(`직접 고친 단계 ${moved.length}개(${moved.map(p => p.label).join('·')})가 자동 값으로 바뀌어요. 다시 자동 추출할까요?`)) return;
   if (Det.rec !== rec) await openDetail(rec.id);
   AnBusy = rec.id; if (Det.rec === rec) renderDetail();
   const v = $('vid'); if (!v.duration) { toast('영상을 열지 못했어요(형식 확인).'); return; }
@@ -987,6 +989,8 @@ async function analyze(rec){
       const win = GC.denseWindow(r1, step, rec.fps, n);
       if (win) { total = done + (win[1] - win[0] + 1) - Math.ceil((win[1] - win[0] + 1) / step); for (let i = win[0]; i <= win[1]; i++) await detectAt(i); }
       resolve();
+      // 2026-12-06-o: 정밀 구간에서 연속 프레임이 똑같이 반복되면 영상이 실제로는 더 낮은 fps(16:27 GDR: 120으로 읽었지만 30fps) → 그 fps로 다시
+      if (win) { const g = GC.repeatFactor(frames.slice(win[0], win[1] + 1).map(f => f && f.lm)); if (g >= 2 && rec.fps / g >= 24) { redoFps = rec._redoFps = Math.round(rec.fps / g); txt.textContent = `이 영상은 실제로 ${redoFps}fps예요 — ${redoFps}fps로 다시 분석해요`; return; } }
     }
     for (let i = 0; i < n; i++) if (frames[i] === 0) frames[i] = null;
     let s = GC.seriesFrom(frames, CFG.hand), ph = GC.detectPhases(s.wy, s.en, rec.fps, phOpt(rec.fps, s));
@@ -1009,7 +1013,12 @@ async function analyze(rec){
     await loadPhaseImgs(); renderDetail(); await drawFrame(rec.phases.top);
   } catch (e) {
     console.error(e); txt.textContent = '분석 오류: ' + (e && e.message || e) + ' (인터넷 연결 후 처음 한 번은 모델을 내려받아야 해요)';
-  } finally { AnBusy = null; Wake.off(); if (Det.rec && anView === 'detail') renderDetail(); setTimeout(() => { $('an-progress').hidden = true; }, 6000); }
+  } finally { AnBusy = null; Wake.off(); if (Det.rec && anView === 'detail') renderDetail(); if (!redoFps) setTimeout(() => { $('an-progress').hidden = true; }, 6000); }
+}
+// 2026-12-06-o: try 안에서 return하면 finally 뒤 코드가 안 돌아서 바깥에서 다시 부름(가이드 모드처럼 await analyze(r)로 기다리는 곳도 다시 분석이 끝날 때까지 기다림)
+async function analyzeFps(rec, again){
+  const fps0 = rec && rec.fps; await analyzeOnce(rec, again);
+  if (rec && rec._redoFps) { const f = rec._redoFps; delete rec._redoFps; rec.fps = f; rec.fpsAuto = true; touch(rec); toast(`영상이 실제로 ${f}fps라 ${f}fps로 다시 분석해요 (불러올 때 ${fps0}fps)`, 3500); await analyzeOnce(rec, true); }
 }
 async function captureKeyframes(rec){
   if (!rec.hasVideo || !Det.url) return;

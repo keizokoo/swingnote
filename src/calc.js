@@ -59,9 +59,11 @@ const GC = (() => {
       const pk = argExt(lead, k - Math.round(0.85 * fps), k, (a, b) => a < b);
       if (pk >= 0 && Math.abs(top - pk) > topWin) { top = pk + Math.sign(top - pk) * topWin; topY = r[top]; notes.push(`톱을 리드손목 최고점(f${pk}) ±${topWin} 안으로 맞춤`); }
     }
-    let p5 = -1, p6 = -1;
-    for (let i = top + 1; i <= impact; i++) if (s[i] >= topY + 0.25 * amp) { p5 = i; break; }
-    for (let i = top + 1; i <= impact; i++) if (s[i] >= topY + 0.35 * amp) { p6 = i; break; }
+    // [2026-12-06-o] P5·P6 = 톱→임팩트 손 높이 변화의 47%·74%에 '가장 가까운' 프레임(정희님이 직접 고친 GDR 7I 17:13: P5 48%·P6 76%,
+    // QED A P6 f77 = 59%~93% 사이 30fps 한 칸). 예전 25%·35%는 P6가 2~10프레임(120fps) 이르게 잡혔음(샤프트가 아직 세워진 프레임).
+    const fr5 = isNum(opt.p5Frac) ? opt.p5Frac : 0.47, fr6 = isNum(opt.p6Frac) ? opt.p6Frac : 0.74;
+    const near = f => { const t = topY + f * amp; for (let i = top + 1; i <= impact; i++) if (s[i] >= t) return i - 1 > top && t - s[i - 1] < s[i] - t ? i - 1 : i; return -1; };
+    let p5 = near(fr5), p6 = near(fr6);
     if (p5 < 0 || p6 < 0) issues.push('P5·P6 높이 기준을 못 찾음');
     if (p6 < 0) p6 = impact - 1; if (p5 < 0) p5 = p6 - 1;
     // [2026-12-06-i] P6 후보 = 다운스윙 중 리드손목이 트레일 골반~무릎 사이 상단(허벅지 높이)에 처음 닿은 프레임. 클럽은 자동으로 못 찾으므로 '후보'.
@@ -72,8 +74,8 @@ const GC = (() => {
       if (isNum(hipY) && isNum(kneeY) && kneeY > hipY) {
         const lim = hipY + (isNum(opt.p6Thigh) ? opt.p6Thigh : 0.1) * (kneeY - hipY), Ls = h > 1 ? medianK(L, Math.round(h / 2)) : L;
         let q = -1; for (let i = top + 1; i <= impact; i++) if (Ls[i] >= lim) { q = i; break; }
-        if (q < 0) issues.push('리드손목이 허벅지 높이에 닿는 프레임을 못 찾음(높이 비율 기준 사용)');
-        else { if (Math.abs(q - p6) > Math.round(0.1 * fps)) issues.push(`P6 두 기준이 다름(허벅지 f${q} / 높이 비율 f${p6})`); p6 = q; }
+        // [2026-12-06-o] 허벅지 기준은 '점검용'으로만: 뒤쪽(DTL)·MediaPipe 골반 점이 낮아 손이 임팩트까지 허벅지에 안 닿는 일이 흔함(17:13 GDR)
+        if (q >= 0 && Math.abs(q - p6) > Math.round(0.1 * fps)) issues.push(`P6 두 기준이 다름(허벅지 f${q} / 높이 비율 f${p6})`);
       } else issues.push('골반·무릎 위치가 이상해 P6 허벅지 기준을 못 씀');
     }
     // [2026-12-06-i] 순서 강제: 톱 < P5 < P6 < 임팩트, P5↔P6 최소 간격(fps별 설정값). 예전엔 120fps에서 두 기준(25%·35%)을 같은 프레임에 넘어 P5 = P6이 될 수 있었음.
@@ -83,6 +85,10 @@ const GC = (() => {
     if (p5 <= top) { p5 = top + 1; if (p6 - p5 < gap) p6 = Math.min(impact - 1, p5 + gap); }
     if (isNum(opt.vis && opt.vis[top]) && opt.vis[top] < 0.5 || isNum(opt.vis && opt.vis[p6]) && opt.vis[p6] < 0.5) issues.push('톱·P6에서 리드손목 인식이 불확실');
     const addrY = median(s.slice(0, Math.max(5, Math.round(top * 0.5))));
+    // [2026-12-06-o] 임팩트 점검: 임팩트면 손이 어드레스 높이로 거의 돌아와야 함(실제 영상 QED A 89%·GDR 1 83%·GDR 2 86%·17:13 98%).
+    // 16:27 GDR은 60% — 임팩트 직전이 흐려 손목을 놓쳐서 P6 무렵을 임팩트로 잡음 → 위치는 그대로 두고 '확인 필요'로
+    { const ret = addrY > topY ? (impY - topY) / (addrY - topY) : NaN, lim = isNum(opt.impRet) ? opt.impRet : 0.75;
+      if (isNum(ret) && ret < lim) issues.push(`임팩트에서 손이 어드레스 높이로 ${Math.round(ret * 100)}%만 돌아옴 — 흐려서 놓쳤을 수 있어요(임팩트 확인)`); }
     let ta = 0;
     for (let i = top; i >= 0; i--) if (s[i] >= addrY - 0.03 * (addrY - topY)) { ta = i; break; }
     const address = Math.max(0, ta - Math.round(0.2 * fps));
@@ -334,7 +340,15 @@ const GC = (() => {
     if (isNum(lm[W][2]) && lm[W][2] < 0.5) out.push({ t: '손목 인식이 흐려요(움직임 흐림) — 위 판단은 참고만', ok: null });
     return out;
   }
-  return { LM, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  // [2026-12-06-o] 영상 실제 프레임 수 추정: 연속 프레임의 관절 값이 똑같이 반복되면(같은 화면을 여러 번 받음) 반복 묶음 크기를 돌려줌.
+  // GDR 16:27: 120fps로 읽었는데 4프레임씩 똑같음(75%) → 4 → 실제 30fps. 17:13은 0% → 1
+  function repeatFactor(rows){
+    let pairs = 0, same = 0;
+    for (let i = 1; i < (rows || []).length; i++) { const a = rows[i], b = rows[i - 1]; if (!a || !b) continue; pairs++;
+      if (a.every((p, j) => b[j] && Math.abs(p[0] - b[j][0]) < 1e-6 && Math.abs(p[1] - b[j][1]) < 1e-6)) same++; }
+    if (pairs < 12) return 1; const r = same / pairs; return r < 0.5 ? 1 : Math.max(2, Math.round(1 / (1 - r)));
+  }
+  return { LM, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;
