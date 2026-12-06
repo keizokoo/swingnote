@@ -146,6 +146,19 @@ eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })
 { const w = FX.qedA.wy.slice(), e = FX.qedA.en.slice(); w[0] = Math.min(...w.filter(x => x != null)); e[0] = 0.05;
   const r = GC.detectPhases(w, e, 30); within('첫 프레임 튐 → 톱', r.top, 70, 2); within('첫 프레임 튐 → 임팩트', r.impact, 79, 2);
   const short = GC.detectPhases(wy.map((v, i) => i < 3 ? 0.3 : v), en, 30); eq('정상 곡선은 다운스윙 짧음 경고 없음', short.issues.some(t => /너무 짧음/.test(t)), false); }
+// 20) [2026-12-06-q] 캐스팅 진단: 어깨 y 0.3 · 골반 y 0.6(가운데 x 0.5) · 몸통 0.3(화면 비율 1:1)
+{ const B = (wx, wy) => { const l = Array.from({ length: 33 }, () => [0.5, 0.5, 0.9]); l[11] = [0.55, 0.3, 0.9]; l[12] = [0.45, 0.3, 0.9]; l[23] = [0.53, 0.6, 0.9]; l[24] = [0.47, 0.6, 0.9]; l[15] = [wx, wy, 0.9]; l[16] = [1 - wx, wy, 0.9]; return l; };
+  const A = [0, 0, 0, 0, 0].map(() => B(0.53, 0.65)), I = x => [x, x, x, x, x].map(v => B(v, 0.66));
+  const n = GC.castNums(A, B(0.4, 0.465), I(0.56), 'R', 1, 1);
+  eq('P6 손 높이(어깨 0·골반 1) = (0.465−0.3)/0.3', n.p6Hand, 0.55);
+  eq('임팩트 손 = (0.56−0.53)/0.3 = +0.1(목표 쪽) · 흔들림 0', [n.impHand, n.impSpread], [0.1, 0]);
+  eq('왼손 골퍼는 오른손목(16)·방향 반대', GC.castNums(A, B(0.4, 0.465), I(0.56), 'L', 1, 1).impHand, 0.1);
+  const R = (m, f) => GC.castReport(m, f), c = x => x.cause && x.cause.id;
+  eq('P6 손 0.55(확인됨) → 원인 = 일찍 풀림, 다음 목표 0.65', [c(R({ p6Hand: 0.55 }, { p6Ok: true })), R({ p6Hand: 0.55 }, { p6Ok: true }).next], ['early', 'P6 손 높이 0.55 → 0.65']);
+  eq('P6 미확인 → 판정 안 함(⚪)', [c(R({ p6Hand: 0.55 }, {})), R({ p6Hand: 0.55 }, {}).items.find(x => x.k === 'p6Hand').st], [null, 'u']);
+  eq('톱 각 125°(2탭 신뢰) → 원인 = 톱 꺾임 부족(우선)', c(R({ tap_top: { deg: 125 }, castLoss: 30, p6Hand: 0.5 }, { p6Ok: true, castRel: true })), 'hinge');
+  eq('임팩트 손 −0.2(흔들림 작음) → 플립 / 흔들림 큼 → ⚪', [c(R({ impHand: -0.2, impSpread: 0.1 }, {})), c(R({ impHand: -0.2, impSpread: 0.4 }, {}))], ['flip', null]);
+  eq('모두 목표 안 → 원인 없음', c(R({ tap_top: { deg: 95 }, castLoss: 5, p6Hand: 0.9, impHand: 0.05, impSpread: 0.1 }, { p6Ok: true, castRel: true })), null); }
 // 19) [2026-12-06-m] 단계 기준 자세 점검(오른손: 앞손 15, 앞어깨 11, 오른 골반 24·무릎 26). 어깨 y 0.3 · 골반 0.55 · 무릎 0.75
 { const B = (wx, wy) => { const l = Array.from({ length: 33 }, () => [0.5, 0.5, 0.9]); l[11] = [0.55, 0.3, 0.9]; l[12] = [0.45, 0.3, 0.9]; l[23] = [0.53, 0.55, 0.9]; l[24] = [0.47, 0.55, 0.9]; l[25] = [0.53, 0.75, 0.9]; l[26] = [0.47, 0.75, 0.9]; l[15] = [wx, wy, 0.9]; return l; };
   const ok = (k, l, ad) => GC.poseLook(k, l, ad || null, 'R', 1).map(x => x.ok);

@@ -129,6 +129,13 @@ label.f input:focus,label.f select:focus{outline:none;border-color:var(--violet)
 .phsave{display:flex;gap:6px;align-items:center;margin:8px 0;padding:8px 10px;border:1.5px solid var(--c-bonus);border-radius:12px;background:var(--c-bonus-soft);font-size:12.5px}
 .phguide{margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--panel-alt);font-size:12.5px;line-height:1.45}
 .phguide .pg-top{display:flex;gap:10px;align-items:flex-start}
+.cdrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.cdrow .t{color:var(--text-dim);font-size:11.5px;grid-column:1/-1}
+.cdcause{margin-top:10px;padding:10px;border-radius:12px;border:1.5px solid var(--c-bonus);background:var(--c-bonus-soft);font-size:13px;line-height:1.5}
+.cdanim{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+.cdanim svg{flex:0 0 auto;width:150px;height:180px;background:var(--panel-alt);border-radius:12px}
+.cdanim .cap{font-size:13px;line-height:1.45;min-height:3em}
+.cdanim ol{margin:4px 0 0;padding-left:18px;font-size:12.5px}
 .phguide svg{flex:0 0 auto;width:104px;height:125px;background:var(--panel);border-radius:10px}
 .phguide h4{margin:0 0 3px;font-size:13.5px}
 .phguide ul{margin:2px 0 0;padding-left:16px}.phguide li{margin:1px 0}
@@ -354,6 +361,11 @@ input[type=range]{width:100%;height:36px}
         <h3>📏 자동 측정 <span class="r" id="m-cmp-label"></span></h3>
         <div class="kv" id="m-kv"></div>
         <p class="hint">🟢 목표 안 · 🟡 개선 여지 · 🔴 목표 이탈 · ⚪ 판정 불가(측정 불안정). 목표는 설정 → 판정 설정의 <b>참고 기본값</b>(바꿀 수 있어요). <b>2D 참고치</b>는 숫자만 보여 드려요(광각·2D라 ±15% 흔들림). 카드 아래 “지난번 대비”는 보조 정보예요.</p>
+      </div>
+
+      <div class="card" id="card-cast">
+        <h3>🪝 캐스팅 진단 <span class="r">정면 영상 기준</span></h3>
+        <div id="cast-diag"></div>
       </div>
 
       <div class="card" id="card-tap">
@@ -886,20 +898,58 @@ const GC = (() => {
   }
   // [2026-12-06-o] 영상 실제 프레임 수 추정: 연속 프레임의 관절 값이 똑같이 반복되면(같은 화면을 여러 번 받음) 반복 묶음 크기를 돌려줌.
   // GDR 16:27: 120fps로 읽었는데 4프레임씩 똑같음(75%) → 4 → 실제 30fps. 17:13은 0% → 1
+  // [2026-12-06-q] 캐스팅 진단용 자세 숫자(정면 영상). lmA·lmI = 어드레스·임팩트 ±2프레임 관절 배열들, lm6 = P6 관절.
+  // p6Hand = P6 앞손목 높이(어깨 가운데 0 · 골반 가운데 1) · impHand = 임팩트 앞손 가로 위치 − 어드레스(몸통 길이 비율, + = 목표 쪽) · impSpread = 임팩트 ±2프레임 흔들림
+  function castNums(lmA, lm6, lmI, hand, W, H){
+    W = W || 1; H = H || 1; const L = hand === 'L' ? 16 : 15, dir = hand === 'L' ? -1 : 1, out = {};
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ok = l => l && l[11] && l[12] && l[23] && l[24] && l[L];
+    const hx = l => { if (!ok(l)) return NaN; const sh = mid(l[11], l[12]), hp = mid(l[23], l[24]), t = Math.hypot((sh[0] - hp[0]) * W, (sh[1] - hp[1]) * H); return t ? (l[L][0] - hp[0]) * W / t * dir : NaN; };
+    if (ok(lm6)) { const sh = mid(lm6[11], lm6[12]), hp = mid(lm6[23], lm6[24]); if (hp[1] - sh[1] > 0.02) out.p6Hand = +((lm6[L][1] - sh[1]) / (hp[1] - sh[1])).toFixed(2); }
+    const xs = (lmI || []).map(hx).filter(isNum), xa = median((lmA || []).map(hx));
+    if (xs.length >= 3 && isNum(xa)) { out.impHand = +(median(xs) - xa).toFixed(2); out.impSpread = +(Math.max(...xs) - Math.min(...xs)).toFixed(2); }
+    return out;
+  }
+  // [2026-12-06-q] 캐스팅 진단: 숫자 3개 → 원인 1개 → 드릴. 기준값은 임시(T로 바꿀 수 있음). f = { p6Ok: P6가 샤프트 수평으로 확인됨, castRel: 2탭 값 신뢰 }
+  // 원인 우선순위: 톱 꺾임 부족(꺾지 않았으면 풀 것도 없음) → 전환에서 일찍 풀림 → 임팩트 플립
+  const CAST_T = { topDeg: [100, 115], loss: [10, 15], p6Hand: [0.85, 0.7], impHand: [0, -0.1], spread: 0.25 };
+  function castReport(m, f, T){
+    m = m || {}; f = f || {}; T = Object.assign({}, CAST_T, T || {});
+    const hi = (v, t) => v <= t[0] ? 'g' : v <= t[1] ? 'y' : 'r', lo = (v, t) => v >= t[0] ? 'g' : v >= t[1] ? 'y' : 'r';
+    const top = m.tap_top && isNum(m.tap_top.deg) ? m.tap_top.deg : NaN, items = [];
+    items.push({ k: 'topDeg', v: top, st: !isNum(top) ? 'u' : f.castRel ? hi(top, T.topDeg) : 'u', why: !isNum(top) ? '톱 2탭 필요' : f.castRel ? '' : '2탭 확인 필요' });
+    items.push({ k: 'loss', v: m.castLoss, st: !isNum(m.castLoss) ? 'u' : f.castRel ? hi(m.castLoss, T.loss) : 'u', why: !isNum(m.castLoss) ? '톱·P6 2탭 필요' : f.castRel ? '' : '2탭 확인 필요' });
+    items.push({ k: 'p6Hand', v: m.p6Hand, st: !isNum(m.p6Hand) ? 'u' : f.p6Ok ? lo(m.p6Hand, T.p6Hand) : 'u', why: !isNum(m.p6Hand) ? '자세 인식 없음' : f.p6Ok ? '' : 'P6를 샤프트 수평으로 확인 필요' });
+    const noisy = isNum(m.impSpread) && m.impSpread > T.spread;
+    items.push({ k: 'impHand', v: m.impHand, st: !isNum(m.impHand) ? 'u' : noisy ? 'u' : lo(m.impHand, T.impHand), why: !isNum(m.impHand) ? '자세 인식 없음' : noisy ? '임팩트가 흐려 흔들림이 큼' : '' });
+    const st = k => items.find(x => x.k === k).st, bad = k => st(k) === 'r' || st(k) === 'y';
+    let cause = null;
+    if (st('topDeg') === 'r') cause = { id: 'hinge', why: `톱에서 팔–샤프트 각 ${top.toFixed(0)}°(목표 ${T.topDeg[0]}° 이하) — 손목을 덜 꺾음` };
+    else if (st('loss') === 'r' || st('p6Hand') === 'r' || (bad('loss') && bad('p6Hand'))) cause = { id: 'early', why: [st('p6Hand') !== 'g' && isNum(m.p6Hand) && f.p6Ok ? `샤프트가 수평일 때 손이 아직 높음(${m.p6Hand.toFixed(2)}, 목표 ${T.p6Hand[0]} 이상)` : '', isNum(m.castLoss) && f.castRel && st('loss') !== 'g' ? `톱→P6 손목 각 ${m.castLoss.toFixed(0)}° 풀림(목표 ${T.loss[0]}° 이하)` : ''].filter(Boolean).join(' · ') };
+    else if (st('impHand') === 'r') cause = { id: 'flip', why: `임팩트 때 앞손이 어드레스보다 몸통의 ${Math.abs(m.impHand * 100).toFixed(0)}%만큼 뒤 — 손목을 튕겨 침` };
+    else if (bad('p6Hand') || bad('loss') || bad('impHand') || bad('topDeg')) cause = { id: bad('topDeg') ? 'hinge' : bad('p6Hand') || bad('loss') ? 'early' : 'flip', why: '목표에 조금 못 미침(🟡)', mild: true };
+    const known = items.filter(x => x.st !== 'u').length;
+    // 다음 목표: 원인 숫자를 목표 쪽으로 한 칸(목표를 넘지 않게)
+    let next = '';
+    if (cause && cause.id === 'early' && isNum(m.p6Hand) && f.p6Ok) next = `P6 손 높이 ${m.p6Hand.toFixed(2)} → ${Math.min(T.p6Hand[0], m.p6Hand + 0.1).toFixed(2)}`;
+    else if (cause && cause.id === 'early' && isNum(m.castLoss)) next = `톱→P6 손실 ${m.castLoss.toFixed(0)}° → ${Math.max(T.loss[0], m.castLoss - 5).toFixed(0)}°`;
+    else if (cause && cause.id === 'hinge') next = `톱 각 ${top.toFixed(0)}° → ${Math.max(T.topDeg[0], top - 10).toFixed(0)}°`;
+    else if (cause && cause.id === 'flip') next = `임팩트 손 ${m.impHand.toFixed(2)} → ${Math.min(T.impHand[0], m.impHand + 0.05).toFixed(2)}`;
+    return { items, cause, known, next, T };
+  }
   function repeatFactor(rows){
     let pairs = 0, same = 0;
     for (let i = 1; i < (rows || []).length; i++) { const a = rows[i], b = rows[i - 1]; if (!a || !b) continue; pairs++;
       if (a.every((p, j) => b[j] && Math.abs(p[0] - b[j][0]) < 1e-6 && Math.abs(p[1] - b[j][1]) < 1e-6)) same++; }
     if (pairs < 12) return 1; const r = same / pairs; return r < 0.5 ? 1 : Math.max(2, Math.round(1 / (1 - r)));
   }
-  return { LM, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  return { LM, castNums, castReport, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 </script>
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-p (QED 다시 자동 추출 때 단계가 모두 f0~f5로 무너지던 문제: 첫 프레임이 이전 장면으로 읽힘 → 멀리 건너뛴 뒤 새 장면을 기다림 + 영상 첫 0.4초에선 다운스윙을 찾지 않음 + 톱→임팩트가 0.12초보다 짧으면 ⚠ · 분석 자료 내보내기에 손가락 점·2탭 값 포함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-o (P5·P6 자동 추출 규칙을 실제 영상(GDR 7I 17:13, 정희님이 고친 단계)으로 맞춤: 톱→임팩트 손 높이 47%·74%에 가장 가까운 프레임 · 허벅지 기준은 점검만 · 영상 실제 fps 자동 확인(16:27 GDR = 30fps였음 → 30fps로 다시 분석) · 임팩트에서 손이 어드레스 높이로 75% 못 돌아오면 ⚠ 임팩트 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-q (🪝 캐스팅 진단 카드: 정면 영상의 톱 손목 각·톱→P6 풀린 각(2탭)·P6 손 높이·임팩트 앞손 위치 → 원인 1개(톱 꺾임 부족/일찍 풀림/플립) → 드릴·다음 목표 숫자(기준은 임시값) · 드릴 카드에 캐스팅 드릴 4개 움직이는 그림(P6 멈춤·펌프·하프스윙·L자, 내 최근 P6 손 높이를 빨간 선으로) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-p (QED 다시 자동 추출 때 단계가 모두 f0~f5로 무너지던 문제: 첫 프레임이 이전 장면으로 읽힘 → 멀리 건너뛴 뒤 새 장면을 기다림 + 영상 첫 0.4초에선 다운스윙을 찾지 않음 + 톱→임팩트가 0.12초보다 짧으면 ⚠ · 분석 자료 내보내기에 손가락 점·2탭 값 포함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-o (P5·P6 자동 추출 규칙을 실제 영상(GDR 7I 17:13, 정희님이 고친 단계)으로 맞춤: 톱→임팩트 손 높이 47%·74%에 가장 가까운 프레임 · 허벅지 기준은 점검만 · 영상 실제 fps 자동 확인(16:27 GDR = 30fps였음 → 30fps로 다시 분석) · 임팩트에서 손이 어드레스 높이로 75% 못 돌아오면 ⚠ 임팩트 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -1154,6 +1204,7 @@ async function openDetail(id){
     else { rec.hasVideo = false; touch(rec); }
   }
   const p = await IDB.get('poses', id).catch(() => null); Det.poses = p && p.frames;
+  if (Det.poses && rec.status === 'done' && rec.phases && !(rec.metrics || {}).castV) { computeMetrics(rec); touch(rec); } // 2026-12-06-q: 예전 기록도 캐스팅 진단 숫자 채움
   rec.nFrames = rec.nFrames || (v.duration ? Math.round(v.duration * rec.fps) : 0);
   Det.frame = rec.phases ? rec.phases.top : 0;
   await loadPhaseImgs();
@@ -1187,7 +1238,7 @@ function renderDetail(){
   if (AnBusy === r.id) notes.unshift('⏳ 자동 추출 중 — 끝나면 단계를 고칠 수 있어요');
   $('phase-note').textContent = notes.join(' · ');
   $('ph-save').hidden = !Det.draft; if (Det.draft) $('ph-save-n').textContent = `✏️ 저장 전 ${draftN()}개: ` + PHASES.filter(p => Det.draft[p.k] != null).map(p => `${p.label} f${r.phases[p.k]}→f${Det.draft[p.k]}`).join(', ');
-  renderPhGuide(); renderSummary(); renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
+  renderPhGuide(); renderSummary(); renderCastDiag(); renderMetrics(); renderTap(); renderBall(); renderAI(); renderActionBar();
 }
 
 /* ===== 2026-12-06-m 단계별 기준 자세(그림 + 확인할 점 + 지금 프레임 점검) =====
@@ -1201,17 +1252,22 @@ const PH_POSE = {
   impact:  { hd: [48, 29], sT: [40, 44], sL: [61, 42], eT: [46, 62], eL: [58, 61], h: [54, 79], pT: [47, 70], pL: [61, 70], kT: [45, 92], kL: [61, 92], fT: [39, 114], fL: [62, 114], c: [50, 115] },
   finish:  { hd: [55, 30], sT: [48, 43], sL: [59, 42], eT: [58, 30], eL: [70, 33], h: [66, 22], pT: [50, 70], pL: [60, 70], kT: [53, 91], kL: [61, 92], fT: [42, 112], fL: [63, 114], c: [28, 18] }
 };
-function phFig(k, mini){
-  const P = PH_POSE[k]; if (!P) return '';
+function phFig(k, mini){ return figSvg(PH_POSE[k], { mini, label: ((PHASES.find(p => p.k === k) || {}).label || '') + ' 기준 자세', noBall: k === 'finish' }); }
+// 2026-12-06-q: 막대 그림 그리기(기준 자세 카드·캐스팅 드릴 움직이는 그림 공용). o = { mini, label, noBall, ghost: 빨간 반투명 '내 자세', guide: [[y, '글']] 점선 }
+function figSvg(P, o){
+  if (!P) return ''; o = o || {}; const mini = o.mini;
   const X = v => CFG.hand === 'L' ? 100 - v[0] : v[0], pt = n => X(P[n]) + ',' + P[n][1];
   const ln = (a, b, c, w) => `<line x1="${X(P[a])}" y1="${P[a][1]}" x2="${X(P[b])}" y2="${P[b][1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
   const body = 'var(--c-good)', club = '#FFB648';
   const bones = [['sT', 'sL'], ['sT', 'pT'], ['sL', 'pL'], ['pT', 'pL'], ['pT', 'kT'], ['kT', 'fT'], ['pL', 'kL'], ['kL', 'fL'], ['sT', 'eT'], ['eT', 'h'], ['sL', 'eL'], ['eL', 'h']];
   const ball = `<circle cx="${CFG.hand === 'L' ? 45 : 55}" cy="115" r="2.2" fill="#fff" stroke="#999" stroke-width=".5"/>`;
   const ground = '<line x1="2" y1="117" x2="98" y2="117" stroke="var(--border)" stroke-width="1"/>';
-  return `<svg viewBox="0 0 100 120" role="img" aria-label="${(PHASES.find(p => p.k === k) || {}).label} 기준 자세">${ground}${k === 'finish' ? '' : ball}`
+  const G = o.ghost, gl = G ? [['sT', 'eT'], ['sL', 'eL']].map(([a, e]) => `<polyline points="${X(G[a])},${G[a][1]} ${X(G[e])},${G[e][1]} ${X(G.h)},${G.h[1]}" fill="none" stroke="#FF5A5A" stroke-opacity=".55" stroke-width="2.2"/>`).join('')
+    + `<line x1="${X(G.h)}" y1="${G.h[1]}" x2="${X(G.c)}" y2="${G.c[1]}" stroke="#FF5A5A" stroke-opacity=".75" stroke-width="2" stroke-dasharray="3 2"/><circle cx="${X(G.h)}" cy="${G.h[1]}" r="3" fill="#FF5A5A"/>` : '';
+  const gd = (o.guide || []).map(([y, t]) => `<line x1="4" y1="${y}" x2="96" y2="${y}" stroke="var(--c-good)" stroke-width=".8" stroke-dasharray="2 2"/>`).join('');
+  return `<svg viewBox="0 0 100 120" role="img" aria-label="${esc(o.label || '자세 그림')}">${ground}${o.noBall ? '' : ball}${gd}`
     + bones.map(([a, b], j) => ln(a, b, j >= 8 ? '#8FC7FF' : body, mini ? 3 : 2.6)).join('') + ln('h', 'c', club, mini ? 2.6 : 2.2) // 팔은 하늘색(몸통과 구분)
-    + `<circle cx="${X(P.hd)}" cy="${P.hd[1]}" r="7" fill="none" stroke="${body}" stroke-width="2.4"/><circle cx="${pt('h').split(',')[0]}" cy="${P.h[1]}" r="2.6" fill="${club}"/></svg>`;
+    + `<circle cx="${X(P.hd)}" cy="${P.hd[1]}" r="7" fill="none" stroke="${body}" stroke-width="2.4"/><circle cx="${pt('h').split(',')[0]}" cy="${P.h[1]}" r="2.6" fill="${club}"/>${gl}</svg>`;
 }
 // 확인할 점: L = 앞(목표 쪽) 쪽 이름, T = 뒤쪽. 오른손 골퍼 L=왼, T=오른
 function phText(k){
@@ -1396,7 +1452,7 @@ function computeMetrics(rec){
   const P = Det.poses, ph = rec.phases, m = rec.metrics = rec.metrics || {};
   if (!P || !ph) return;
   const A = P[ph.address], T = P[ph.top], I = P[ph.impact], W = rec.w || 640, H = rec.h || 720;
-  ['headCm', 'headDxCm', 'headDyCm', 'headMaxCm', 'headVis', 'shTop', 'hipTop', 'xFactor', 'hipImpactOpen', 'leadArmTop', 'handOutCm'].forEach(k => delete m[k]);
+  ['headCm', 'headDxCm', 'headDyCm', 'headMaxCm', 'headVis', 'shTop', 'hipTop', 'xFactor', 'hipImpactOpen', 'leadArmTop', 'handOutCm', 'p6Hand', 'impHand', 'impSpread'].forEach(k => delete m[k]);
   if (A && A.lm && I && I.lm) {
     const hm = GC.headMove(A.lm, I.lm, W, H, CFG.torsoCm);
     if (hm) { m.headCm = hm.cm; m.headDxCm = hm.dxCm; m.headDyCm = hm.dyCm; }
@@ -1412,6 +1468,9 @@ function computeMetrics(rec){
   if (rot) Object.assign(m, rot);
   if (T && T.w) { const L = leadIdx(); m.leadArmTop = GC.angle3(T.w[L.sh], T.w[L.el], T.w[L.wr]); }
   m.castLoss = GC.castingLoss(m.tap_top && m.tap_top.deg, m.tap_p6 && m.tap_p6.deg);
+  // 2026-12-06-q: 캐스팅 진단 숫자(P6 손 높이·임팩트 앞손 위치). 임팩트·어드레스는 ±2프레임 중앙값(흐림 대비)
+  const rg = c => [-2, -1, 0, 1, 2].map(d => P[c + d] && P[c + d].lm);
+  Object.assign(m, GC.castNums(rg(ph.address), P[ph.p6] && P[ph.p6].lm, rg(ph.impact), CFG.hand, W, H)); m.castV = 1;
 }
 const MET = [
   { k: 'headCm', label: '머리 이동(어드→임팩트)', u: 'cm', d: 1, good: 'low' },
@@ -1545,6 +1604,94 @@ function renderSummary(){
     + tile('톱→P6 손실', c.rel ? cv(c.loss, true) : (isNum(c.loss) ? '⚪ ' + cv(c.loss, true) : '—'), c.rel ? (ct.loss ? TR_TXT[ct.loss.state] + '(내 평균 대비)' : `숫자만 · ${Math.min(ct.n, 5)}/5회`) : '')
     + tile('머리 좌우', hv(hi.dx), esc(hi.dx.why)) + tile('머리 높이', hv(hi.dy, true), hi.dy.why ? esc(hi.dy.why) : '+내려감 / −일어섬')
     + tile('판정 기준', '참고 기본값', '설정에서 수정');
+}
+
+/* ===== 2026-12-06-q 캐스팅 진단 카드 + 캐스팅 드릴 움직이는 그림 =====
+   숫자(정면 영상): 톱 2탭 각 · 톱→P6 풀린 각(2탭) · P6 손 높이(자세 인식, P6를 샤프트 수평으로 확인했을 때만 판정) · 임팩트 앞손 위치
+   → GC.castReport가 원인 1개 → CD_CAUSE의 드릴. 기준값은 임시(GC.CAST_T) */
+// P6를 샤프트 수평으로 확인했나: [단계 확인했어요] · P6를 직접 고쳐 저장 · P6 2탭 샤프트가 수평 ±허용 안(또는 '이 프레임이 맞아요')
+function p6Ok(r){
+  if (!r || !r.phases) return false; if (r.phaseOk || (r.auto && r.auto.p6 !== r.phases.p6)) return true;
+  const q = (r.metrics || {}).tap_p6, ck = p6Chk(r); return !!(q && q.f === r.phases.p6 && ck && (ck.ok || q.keep));
+}
+const CD_LAB = {
+  topDeg: ['톱 손목 꺾임(팔–샤프트 각)', v => v.toFixed(0) + '°', '100° 이하'],
+  loss: ['톱→P6 풀린 각', v => (v > 0 ? '+' : '') + v.toFixed(0) + '°', '10° 이하'],
+  p6Hand: ['P6 손 높이(어깨 0 · 골반 1)', v => v.toFixed(2), '0.85 이상'],
+  impHand: ['임팩트 앞손(어드레스 대비, + = 목표 쪽)', v => (v > 0 ? '+' : '') + v.toFixed(2), '0 이상']
+};
+const CD_CAUSE = { hinge: { name: '톱에서 손목을 덜 꺾음', drill: 'ldrill' }, early: { name: '전환에서 일찍 풀림(캐스팅)', drill: 'p6stop' }, flip: { name: '임팩트 때 손목 튕김(플립)', drill: 'half' } };
+function castOf(r){ const fo = foOf(r); if (!fo) return null; const m = fo.metrics || {}; return { fo, m, rep: GC.castReport(m, { p6Ok: p6Ok(fo), castRel: castInfo(fo).rel }) }; }
+function renderCastDiag(){
+  const r = Det.rec, el = $('cast-diag'); if (!r || !el) return;
+  $('card-cast').hidden = r.status !== 'done'; if (r.status !== 'done') return;
+  const c = castOf(r);
+  if (!c) { el.innerHTML = '<p class="hint">정면(FO) 영상이 없어요. 캐스팅은 정면 영상으로만 판정해요 — 짝 정면 영상을 연결하거나 정면 영상을 분석하세요.</p>'; return; }
+  const { fo, m, rep } = c, other = fo !== r;
+  if (fo.status !== 'done' || !m.castV) { el.innerHTML = `<p class="hint">${other ? '짝 정면 영상을 한 번 열면 계산돼요.' : '이 영상을 [🔄 다시 자동 추출]하면 계산돼요.'}</p>` + (other ? '<button class="btn sm" id="cd-open">정면 영상 열기</button>' : ''); const b = $('cd-open'); if (b) b.onclick = () => openDetail(fo.id); return; }
+  const rows = rep.items.map(x => { const L = CD_LAB[x.k]; return `<div class="cdrow"><div>${ST_ICON[x.st]} ${L[0]}</div><div><b>${isNum(x.v) ? L[1](x.v) : '—'}</b> <span class="faint">목표 ${L[2]}</span></div>${x.why ? `<div class="t">⚪ ${esc(x.why)}</div>` : ''}</div>`; }).join('');
+  const todo = []; if (!p6Ok(fo)) todo.push('P6 사진을 눌러 <b>샤프트가 땅과 수평</b>인지 확인 → 맞으면 [단계 확인했어요], 아니면 ◀ ▶로 맞추고 [💾 변경 저장]');
+  if (!castInfo(fo).rel) todo.push('아래 📐 2탭에서 <b>톱·P6</b> 그립 끝·헤드 찍기(손목 각 숫자)');
+  const cs = rep.cause, cd = cs && CD_CAUSE[cs.id];
+  el.innerHTML = (other ? `<p class="hint">짝 정면 영상(${esc(fo.date)} ${esc(fo.time)}) 값이에요.</p>` : '') + rows
+    + (cs ? `<div class="cdcause"><b>${cs.mild ? '🟡' : '🔴'} 원인: ${cd.name}</b><br>${esc(cs.why)}${rep.next ? `<br>🎯 다음 촬영 목표: <b>${esc(rep.next)}</b>` : ''}<div class="cdanim"><svg data-cdfig="${cd.drill}" viewBox="0 0 100 120"></svg><div><b>${esc(CAST_DRILL[cd.drill].name)}</b> · ${esc(CAST_DRILL[cd.drill].reps)}<div class="cap" data-cdcap="${cd.drill}"></div></div></div><button class="btn sm" id="cd-go" style="margin-top:8px">🎯 드릴 카드에서 따라 하기</button></div>`
+      : rep.known ? '<div class="cdcause">🟢 판정한 숫자는 모두 목표 안이에요. 같은 클럽으로 더 쌓이면 추세로 봐요.</div>' : '')
+    + (todo.length ? `<p class="hint" style="margin-top:8px">${cs ? '더 정확하게' : '판정하려면'}: ${todo.map((t, i) => `${'①②③'[i]} ${t}`).join('<br>')}</p>` : '')
+    + '<p class="faint" style="margin-top:6px">기준값은 임시예요(실제 영상 10개 이상 모이면 다시 맞춤). 🔴 목표 이탈 · 🟡 조금 못 미침 · 🟢 목표 안 · ⚪ 판정 안 함</p>';
+  const g = $('cd-go'); if (g) g.onclick = () => { drSel = 'casting'; cdSel = cd.drill; setTab('dr'); };
+  cdStart();
+}
+// 드릴 그림: PH_POSE + 9시(L자)·핸드퍼스트 임팩트·3시. seq = [자세, 움직이는 ms, 멈추는 ms, 설명]
+const CD_POSE = {
+  p3: { hd: [50, 28], sT: [40, 43], sL: [60, 43], eT: [31, 56], eL: [41, 47], h: [21, 50], pT: [44, 70], pL: [57, 70], kT: [41, 92], kL: [58, 92], fT: [38, 114], fL: [62, 114], c: [20, 14] },
+  impHF: { hd: [48, 29], sT: [40, 44], sL: [61, 42], eT: [47, 62], eL: [60, 61], h: [57, 79], pT: [48, 70], pL: [62, 70], kT: [45, 92], kL: [61, 92], fT: [39, 114], fL: [62, 114], c: [50, 115] },
+  p9: { hd: [51, 29], sT: [44, 44], sL: [59, 42], eT: [62, 47], eL: [69, 51], h: [80, 47], pT: [49, 70], pL: [60, 70], kT: [48, 92], kL: [61, 92], fT: [40, 113], fL: [62, 114], c: [82, 11] }
+};
+const CAST_DRILL = {
+  p6stop: { name: 'P6 멈춤 드릴', reps: '10회 × 2세트', mark: 'p6',
+    steps: ['어드레스에서 천천히 톱까지', '내려오다 <b>샤프트가 땅과 수평</b>일 때 멈춤', '멈춘 자세 확인: 손 = <b>오른 골반(바지 주머니) 높이</b> · 그립 끝이 공 쪽 · 헤드는 손보다 뒤', '다시 톱으로 → 반복. 5번에 1번은 끝까지 치기'],
+    seq: [['address', 0, 600, '어드레스'], ['p3', 700, 0, '천천히 백스윙'], ['top', 600, 400, '톱'], ['p5', 500, 0, '왼팔 수평까지 손목 각 그대로'], ['p6', 500, 1800, '멈춤! 샤프트 수평 · 손 = 오른 골반 높이'], ['top', 900, 300, '다시 톱으로']] },
+  pump: { name: '펌프 드릴', reps: '10회 × 3세트',
+    steps: ['톱에서 시작', '손을 오른 골반 높이까지 내리고(샤프트 수평) 다시 톱으로 — 2번', '3번째에 같은 길로 내려와 끝까지 스윙', '클럽은 손에 <b>끌려</b> 내려온다는 느낌'],
+    seq: [['top', 0, 400, '톱'], ['p6', 600, 300, '① 손만 골반 높이까지'], ['top', 600, 200, '다시 톱'], ['p6', 600, 300, '② 한 번 더'], ['top', 600, 200, '다시 톱'], ['p6', 500, 0, '③ 이번엔 끝까지'], ['impHF', 220, 0, '③ 이번엔 끝까지'], ['finish', 500, 900, '피니시']] },
+  half: { name: '9시→3시 핸드퍼스트 하프스윙', reps: '10회 × 2세트',
+    steps: ['9시(왼팔 수평·샤프트 위로 = L자)까지 백스윙', '임팩트 때 <b>손이 왼허벅지 앞</b>(공보다 목표 쪽)', '3시(오른팔 수평·샤프트 세움)에서 멈춤', '힘 70%, 공을 눌러 치는 느낌'],
+    seq: [['address', 0, 500, '어드레스'], ['p3', 700, 400, '9시: L자'], ['impHF', 380, 700, '손이 공보다 앞(왼허벅지 앞)'], ['p9', 420, 700, '3시에서 멈춤'], ['address', 800, 200, '']] },
+  ldrill: { name: 'L자 꺾기 드릴', reps: '8회 × 2세트',
+    steps: ['손이 허리 높이에 올 때 샤프트를 세워 <b>L자</b>(왼팔–샤프트 90°)', 'L자를 유지한 채 톱까지', '톱에서 왼손목이 평평(손등과 팔뚝이 일자)한지 확인', '천천히 3번 → 4번째에 스윙'],
+    seq: [['address', 0, 500, '어드레스'], ['p3', 800, 1300, 'L자: 왼팔과 샤프트 90°'], ['top', 600, 900, '톱: 왼손목 평평'], ['address', 900, 200, '']] }
+};
+let cdSel = 'p6stop', CdRaf = 0; const Cd0 = performance.now();
+const cdP = k => CD_POSE[k] || PH_POSE[k];
+// 최근 정면 영상의 P6 손 높이(빨간 '내 자세'로 그림). 지금 연 기록의 정면 → 없으면 가장 최근 정면 기록
+function myP6(){ const f = Det.rec && foOf(Det.rec), ok = x => x && isNum((x.metrics || {}).p6Hand) && p6Ok(x); if (ok(f)) return f; return anLive().filter(x => x.view === 'FO' && x.status === 'done' && ok(x)).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0] || null; }
+function cdGhost(v){ const P = PH_POSE.p6, y = 43.5 + v * 26.5, h = [P.h[0] - 2, y]; return { sT: P.sT, sL: P.sL, h, c: [h[0] - 32, y], eT: [(P.sT[0] + h[0]) / 2 - 3, (P.sT[1] + y) / 2 + 3], eL: [(P.sL[0] + h[0]) / 2, (P.sL[1] + y) / 2 + 2] }; }
+function cdFrame(id, t){
+  const d = CAST_DRILL[id], seq = d.seq, tot = seq.reduce((a, x) => a + x[1] + x[2], 0); let u = t % tot;
+  for (let i = 0; i < seq.length; i++) { const [k, mv, hd, cap] = seq[i], prev = seq[(i - 1 + seq.length) % seq.length][0];
+    if (u < mv) { const e = u / mv, w = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2, A = cdP(prev), B = cdP(k), P = {}; Object.keys(B).forEach(j => { P[j] = [A[j][0] + (B[j][0] - A[j][0]) * w, A[j][1] + (B[j][1] - A[j][1]) * w]; }); return { P, cap, hold: false, k }; }
+    u -= mv; if (u < hd) return { P: cdP(k), cap, hold: true, k }; u -= hd; }
+  return { P: cdP(seq[0][0]), cap: '', hold: false, k: seq[0][0] };
+}
+function cdTick(){
+  const figs = document.querySelectorAll('[data-cdfig]'); if (!figs.length) { CdRaf = 0; return; }
+  const t = performance.now() - Cd0, me = myP6();
+  figs.forEach(sv => { if (!sv.isConnected || sv.getBoundingClientRect().width === 0) return; const id = sv.dataset.cdfig, d = CAST_DRILL[id]; if (!d) return;
+    const f = cdFrame(id, t), atP6 = d.mark === 'p6' && f.hold && f.k === 'p6', v = me && me.metrics.p6Hand;
+    const o = { label: d.name, noBall: f.k === 'finish', guide: atP6 ? [[70.5, '']] : [], ghost: atP6 && isNum(v) && v < 0.85 ? cdGhost(v) : null };
+    const svg = figSvg(f.P, o); sv.innerHTML = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    const cap = document.querySelector(`[data-cdcap="${id}"]`); if (cap) cap.innerHTML = esc(f.cap) + (atP6 ? '<br><span style="color:var(--c-good)">초록 점선 = 목표 손 높이(골반)</span>' : '') + (atP6 && isNum(v) && v < 0.85 ? `<br><span style="color:#FF5A5A">빨간 = 내 P6(${esc(me.date)} ${v.toFixed(2)}): 샤프트는 이미 수평인데 손이 높아요</span>` : ''); });
+  CdRaf = requestAnimationFrame(cdTick);
+}
+function cdStart(){ if (!CdRaf) CdRaf = requestAnimationFrame(cdTick); }
+function cdDrillCard(){
+  const rc = Det.rec && castOf(Det.rec), cs = rc && rc.rep.cause, rec = cs ? CD_CAUSE[cs.id].drill : '', d = CAST_DRILL[cdSel];
+  return `<div class="card"><h3>🎬 캐스팅 드릴 — 움직이는 그림</h3>
+    <div class="row" style="margin-bottom:6px">${Object.keys(CAST_DRILL).map(k => `<button class="chip ${k === cdSel ? 'on' : ''}" data-cd="${k}">${k === rec ? '⭐ ' : ''}${esc(CAST_DRILL[k].name)}</button>`).join('')}</div>
+    ${rec ? `<p class="hint">⭐ = 내 진단(원인: ${esc(CD_CAUSE[cs.id].name)})에 맞는 드릴</p>` : ''}
+    <div class="cdanim"><svg data-cdfig="${cdSel}" viewBox="0 0 100 120"></svg><div><b>${esc(d.name)}</b> · ${esc(d.reps)}<div class="cap" data-cdcap="${cdSel}"></div></div></div>
+    <ol>${d.steps.map(t => `<li>${t}</li>`).join('')}</ol>
+    <p class="faint">정면(오른손 골퍼) 기준 그림 · 🟠 클럽 · 🔵 팔${d.mark === 'p6' ? ' · 초록 점선 = 목표 손 높이 · 빨간 = 내 최근 P6' : ''}</p></div>`;
 }
 
 /* ===== 2탭 각도 ===== */
@@ -1855,7 +2002,7 @@ function renderDrills(){
   const d = DRILLS[drSel], ck = loadJ(K.chk, {}), today = new Date().toISOString().slice(0, 10), mine = (ck[today] || {})[drSel] || [];
   const keys = kyLive().filter(x => x.symptom === drSel).slice(0, 3);
   const st = Timer.st;
-  $('dr-body').innerHTML = `<div class="card dcard">
+  $('dr-body').innerHTML = (drSel === 'casting' ? cdDrillCard() : '') + `<div class="card dcard">
     <h3>${d.icon} ${d.name}</h3>
     <div class="vs"><div class="look"><b>보이는 결과(모양)</b>${esc(d.look)}</div><div class="feel"><b>느껴야 할 원리(감각)</b>${esc(d.feel)}</div></div>
     <div class="hint">15자 팁</div><div class="tip">“${esc(d.tip)}”</div>
@@ -1870,6 +2017,8 @@ function renderDrills(){
   </div>
   ${keys.length ? `<div class="card"><h3>🔑 이 증상의 내 스윙 키</h3>${keys.map(x => `<div class="chk">${'★'.repeat(x.rating || 0)} <b>${esc(x.feel)}</b> <span class="faint">${esc(x.club)}</span></div>`).join('')}</div>` : ''}`;
 }
+// renderDrills 끝에서 그림 움직이기(타이머가 1초마다 다시 그려도 시작 시각이 같아 끊기지 않음)
+const _renderDrills = renderDrills; renderDrills = function(){ _renderDrills(); cdStart(); };
 function timerTick(){
   const st = Timer.st;
   if (st.phase === 'rest') { st.left--; if (st.left <= 0) { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); st.set++; st.balls = 0; st.phase = 'work'; clearInterval(st.t); st.t = null; } }
@@ -2591,6 +2740,7 @@ function bind(){
   $('ov-alpha').oninput = drawOverlay; $('ov-align').onchange = drawOverlay;
   $('ov-phases').onclick = e => { const b = e.target.closest('[data-ovph]'); if (b) { Cmp.phase = b.dataset.ovph; renderCompare(); } };
   $('dr-chips').onclick = e => { const b = e.target.closest('[data-dr]'); if (b) { drSel = b.dataset.dr; renderDrills(); } };
+  $('dr-body').addEventListener('click', e => { const b = e.target.closest('[data-cd]'); if (b) { cdSel = b.dataset.cd; renderDrills(); } });
   $('dr-body').onchange = e => { const c = e.target.closest('[data-chk]'); if (!c) return; const ck = loadJ(K.chk, {}), t = new Date().toISOString().slice(0, 10); ck[t] = ck[t] || {}; const s = new Set(ck[t][drSel] || []); c.checked ? s.add(+c.dataset.chk) : s.delete(+c.dataset.chk); ck[t][drSel] = [...s]; Object.keys(ck).sort().slice(0, -14).forEach(k => delete ck[k]); saveJ(K.chk, ck); renderDrills(); };
   $('ky-filter').onclick = e => { const b = e.target.closest('[data-kyf]'); if (b) { kyFilter = b.dataset.kyf; renderKeys(); } };
   $('ky-list').onclick = e => { const c = e.target.closest('[data-ky]'); if (c) memoForm(KY.items.find(x => x.id === c.dataset.ky)); };

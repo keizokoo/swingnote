@@ -347,13 +347,51 @@ const GC = (() => {
   }
   // [2026-12-06-o] 영상 실제 프레임 수 추정: 연속 프레임의 관절 값이 똑같이 반복되면(같은 화면을 여러 번 받음) 반복 묶음 크기를 돌려줌.
   // GDR 16:27: 120fps로 읽었는데 4프레임씩 똑같음(75%) → 4 → 실제 30fps. 17:13은 0% → 1
+  // [2026-12-06-q] 캐스팅 진단용 자세 숫자(정면 영상). lmA·lmI = 어드레스·임팩트 ±2프레임 관절 배열들, lm6 = P6 관절.
+  // p6Hand = P6 앞손목 높이(어깨 가운데 0 · 골반 가운데 1) · impHand = 임팩트 앞손 가로 위치 − 어드레스(몸통 길이 비율, + = 목표 쪽) · impSpread = 임팩트 ±2프레임 흔들림
+  function castNums(lmA, lm6, lmI, hand, W, H){
+    W = W || 1; H = H || 1; const L = hand === 'L' ? 16 : 15, dir = hand === 'L' ? -1 : 1, out = {};
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ok = l => l && l[11] && l[12] && l[23] && l[24] && l[L];
+    const hx = l => { if (!ok(l)) return NaN; const sh = mid(l[11], l[12]), hp = mid(l[23], l[24]), t = Math.hypot((sh[0] - hp[0]) * W, (sh[1] - hp[1]) * H); return t ? (l[L][0] - hp[0]) * W / t * dir : NaN; };
+    if (ok(lm6)) { const sh = mid(lm6[11], lm6[12]), hp = mid(lm6[23], lm6[24]); if (hp[1] - sh[1] > 0.02) out.p6Hand = +((lm6[L][1] - sh[1]) / (hp[1] - sh[1])).toFixed(2); }
+    const xs = (lmI || []).map(hx).filter(isNum), xa = median((lmA || []).map(hx));
+    if (xs.length >= 3 && isNum(xa)) { out.impHand = +(median(xs) - xa).toFixed(2); out.impSpread = +(Math.max(...xs) - Math.min(...xs)).toFixed(2); }
+    return out;
+  }
+  // [2026-12-06-q] 캐스팅 진단: 숫자 3개 → 원인 1개 → 드릴. 기준값은 임시(T로 바꿀 수 있음). f = { p6Ok: P6가 샤프트 수평으로 확인됨, castRel: 2탭 값 신뢰 }
+  // 원인 우선순위: 톱 꺾임 부족(꺾지 않았으면 풀 것도 없음) → 전환에서 일찍 풀림 → 임팩트 플립
+  const CAST_T = { topDeg: [100, 115], loss: [10, 15], p6Hand: [0.85, 0.7], impHand: [0, -0.1], spread: 0.25 };
+  function castReport(m, f, T){
+    m = m || {}; f = f || {}; T = Object.assign({}, CAST_T, T || {});
+    const hi = (v, t) => v <= t[0] ? 'g' : v <= t[1] ? 'y' : 'r', lo = (v, t) => v >= t[0] ? 'g' : v >= t[1] ? 'y' : 'r';
+    const top = m.tap_top && isNum(m.tap_top.deg) ? m.tap_top.deg : NaN, items = [];
+    items.push({ k: 'topDeg', v: top, st: !isNum(top) ? 'u' : f.castRel ? hi(top, T.topDeg) : 'u', why: !isNum(top) ? '톱 2탭 필요' : f.castRel ? '' : '2탭 확인 필요' });
+    items.push({ k: 'loss', v: m.castLoss, st: !isNum(m.castLoss) ? 'u' : f.castRel ? hi(m.castLoss, T.loss) : 'u', why: !isNum(m.castLoss) ? '톱·P6 2탭 필요' : f.castRel ? '' : '2탭 확인 필요' });
+    items.push({ k: 'p6Hand', v: m.p6Hand, st: !isNum(m.p6Hand) ? 'u' : f.p6Ok ? lo(m.p6Hand, T.p6Hand) : 'u', why: !isNum(m.p6Hand) ? '자세 인식 없음' : f.p6Ok ? '' : 'P6를 샤프트 수평으로 확인 필요' });
+    const noisy = isNum(m.impSpread) && m.impSpread > T.spread;
+    items.push({ k: 'impHand', v: m.impHand, st: !isNum(m.impHand) ? 'u' : noisy ? 'u' : lo(m.impHand, T.impHand), why: !isNum(m.impHand) ? '자세 인식 없음' : noisy ? '임팩트가 흐려 흔들림이 큼' : '' });
+    const st = k => items.find(x => x.k === k).st, bad = k => st(k) === 'r' || st(k) === 'y';
+    let cause = null;
+    if (st('topDeg') === 'r') cause = { id: 'hinge', why: `톱에서 팔–샤프트 각 ${top.toFixed(0)}°(목표 ${T.topDeg[0]}° 이하) — 손목을 덜 꺾음` };
+    else if (st('loss') === 'r' || st('p6Hand') === 'r' || (bad('loss') && bad('p6Hand'))) cause = { id: 'early', why: [st('p6Hand') !== 'g' && isNum(m.p6Hand) && f.p6Ok ? `샤프트가 수평일 때 손이 아직 높음(${m.p6Hand.toFixed(2)}, 목표 ${T.p6Hand[0]} 이상)` : '', isNum(m.castLoss) && f.castRel && st('loss') !== 'g' ? `톱→P6 손목 각 ${m.castLoss.toFixed(0)}° 풀림(목표 ${T.loss[0]}° 이하)` : ''].filter(Boolean).join(' · ') };
+    else if (st('impHand') === 'r') cause = { id: 'flip', why: `임팩트 때 앞손이 어드레스보다 몸통의 ${Math.abs(m.impHand * 100).toFixed(0)}%만큼 뒤 — 손목을 튕겨 침` };
+    else if (bad('p6Hand') || bad('loss') || bad('impHand') || bad('topDeg')) cause = { id: bad('topDeg') ? 'hinge' : bad('p6Hand') || bad('loss') ? 'early' : 'flip', why: '목표에 조금 못 미침(🟡)', mild: true };
+    const known = items.filter(x => x.st !== 'u').length;
+    // 다음 목표: 원인 숫자를 목표 쪽으로 한 칸(목표를 넘지 않게)
+    let next = '';
+    if (cause && cause.id === 'early' && isNum(m.p6Hand) && f.p6Ok) next = `P6 손 높이 ${m.p6Hand.toFixed(2)} → ${Math.min(T.p6Hand[0], m.p6Hand + 0.1).toFixed(2)}`;
+    else if (cause && cause.id === 'early' && isNum(m.castLoss)) next = `톱→P6 손실 ${m.castLoss.toFixed(0)}° → ${Math.max(T.loss[0], m.castLoss - 5).toFixed(0)}°`;
+    else if (cause && cause.id === 'hinge') next = `톱 각 ${top.toFixed(0)}° → ${Math.max(T.topDeg[0], top - 10).toFixed(0)}°`;
+    else if (cause && cause.id === 'flip') next = `임팩트 손 ${m.impHand.toFixed(2)} → ${Math.min(T.impHand[0], m.impHand + 0.05).toFixed(2)}`;
+    return { items, cause, known, next, T };
+  }
   function repeatFactor(rows){
     let pairs = 0, same = 0;
     for (let i = 1; i < (rows || []).length; i++) { const a = rows[i], b = rows[i - 1]; if (!a || !b) continue; pairs++;
       if (a.every((p, j) => b[j] && Math.abs(p[0] - b[j][0]) < 1e-6 && Math.abs(p[1] - b[j][1]) < 1e-6)) same++; }
     if (pairs < 12) return 1; const r = same / pairs; return r < 0.5 ? 1 : Math.max(2, Math.round(1 / (1 - r)));
   }
-  return { LM, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
+  return { LM, castNums, castReport, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;
