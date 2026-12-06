@@ -142,6 +142,10 @@ eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })
   eq('임팩트 복귀 점검(정상 / 60%)', [ret(GC.detectPhases(wy, en, 30)), ret(GC.detectPhases(w2, en, 30))], [false, true]);
   const G = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'series_gdr1713.json'), 'utf8'));
   eq('실제 영상(QED A·GDR 1·2·17:13)은 임팩트 경고 없음', [GC.detectPhases(FX.qedA.wy, FX.qedA.en, 30), GC.detectPhases(FX.gdr1.wy, FX.gdr1.en, 120), GC.detectPhases(FX.gdr2.wy, FX.gdr2.en, 120), GC.detectPhases(G.wy, G.en, 120)].map(ret), [false, false, false, false]); }
+// 18-5) [2026-12-06-p] QED 다시 추출: 첫 프레임이 이전 장면(손 높이 = 톱)으로 읽혀도 단계가 무너지지 않음(예전: 0·0·1·2·5·25)
+{ const w = FX.qedA.wy.slice(), e = FX.qedA.en.slice(); w[0] = Math.min(...w.filter(x => x != null)); e[0] = 0.05;
+  const r = GC.detectPhases(w, e, 30); within('첫 프레임 튐 → 톱', r.top, 70, 2); within('첫 프레임 튐 → 임팩트', r.impact, 79, 2);
+  const short = GC.detectPhases(wy.map((v, i) => i < 3 ? 0.3 : v), en, 30); eq('정상 곡선은 다운스윙 짧음 경고 없음', short.issues.some(t => /너무 짧음/.test(t)), false); }
 // 19) [2026-12-06-m] 단계 기준 자세 점검(오른손: 앞손 15, 앞어깨 11, 오른 골반 24·무릎 26). 어깨 y 0.3 · 골반 0.55 · 무릎 0.75
 { const B = (wx, wy) => { const l = Array.from({ length: 33 }, () => [0.5, 0.5, 0.9]); l[11] = [0.55, 0.3, 0.9]; l[12] = [0.45, 0.3, 0.9]; l[23] = [0.53, 0.55, 0.9]; l[24] = [0.47, 0.55, 0.9]; l[25] = [0.53, 0.75, 0.9]; l[26] = [0.47, 0.75, 0.9]; l[15] = [wx, wy, 0.9]; return l; };
   const ok = (k, l, ad) => GC.poseLook(k, l, ad || null, 'R', 1).map(x => x.ok);

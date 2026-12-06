@@ -35,7 +35,10 @@ const GC = (() => {
     const s = h > 1 ? medianK(interp(wyRaw), h) : median3(interp(wyRaw));
     if (n < 10 || !isNum(s[0])) return { ok: false, notes: ['자세 인식 실패'] };
     let k = -1, best = 0;
-    for (let i = h; i < n - h; i++) { const v = s[i + h] - s[i - h]; if (v > best) { best = v; k = i; } }
+    // [2026-12-06-p] 영상 첫 0.4초에선 다운스윙을 찾지 않음(백스윙이 그보다 짧을 수 없음). QED 다시 추출 때 첫 프레임이 '이전 장면(피니시)'으로 읽혀
+    // 손이 위→아래로 크게 '떨어진' 것처럼 보여 단계가 모두 f0~f5로 무너졌음(정희님 화면 2026-12-06)
+    const k0 = Math.max(h, Math.min(Math.round(0.4 * fps), Math.floor(n / 3)));
+    for (let i = k0; i < n - h; i++) { const v = s[i + h] - s[i - h]; if (v > best) { best = v; k = i; } }
     if (k < 0) return { ok: false, notes: ['다운스윙을 찾지 못함'] };
     const r = h > 1 ? medianK(interp(wyRaw), Math.round(h / 2)) : interp(wyRaw); // 끝점(톱·임팩트)은 원래 값으로 — 3점 중앙값은 최고·최저점을 1프레임 밀 수 있음
     const impact = argExt(r, k, k + Math.round(0.27 * fps), (a, b) => a > b);
@@ -116,6 +119,8 @@ const GC = (() => {
         finish = Math.min(z, i0 + Math.round(0.33 * fps)); bestLen = z - i0 + 1; }
     }
     if (!bestLen) notes.push('피니시 정지 구간 없음 — 임팩트+1초로 대체');
+    // [2026-12-06-p] 톱→임팩트가 0.12초보다 짧으면(실제 0.25~0.35초) 영상 읽기가 꼬였을 가능성 → 확인 필요
+    if (impact - top < Math.round(0.12 * fps)) issues.push(`톱→임팩트가 ${Math.round((impact - top) * 1000 / fps)}ms로 너무 짧음 — 영상 읽기 확인(다시 자동 추출)`);
     const ph = { address, top, p5, p6, impact, finish };
     phaseIssues(ph, gap).forEach(x => issues.push(x));
     // 신뢰도: 손 높이 변화량 × 피니시 정지 구간 × (중복·역전·인식 불확실이 있으면 낮춤). 예전엔 순서가 틀려도 100%로 나왔음.
