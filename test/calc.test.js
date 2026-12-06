@@ -48,12 +48,13 @@ eq('설정 병합: 키별 최신', (({ ai, hand }) => ({ ai, hand }))(GC.mergeCf
 eq('QED 파일 이름', GC.parseName('QED_20251022120747045_15753.mp4'), { date: '2025-10-22', time: '12:07', source: 'QED', stamp: '20251022120747' });
 eq('짝 영상: 같은 초(…120747)는 같은 stamp', GC.parseName('QED_20251022120747324_06819.mp4').stamp === GC.parseName('QED_20251022120747045_15753.mp4').stamp, true);
 // 10) 단계 추출(합성 곡선, 손계산): 0~19 어드레스 0.6 → 29~32 톱 정지(0.3) → 37 임팩트 0.6 → 38~ 피니시 0.35
-//   톱 = 정지 구간 29~32의 3/4 지점 = 29+round(0.75×3)=31 / P6 = 0.3+0.3×0.35 넘는 첫 프레임 34(0.42), P5도 34였지만(예전 버그: 같은 프레임) 최소 간격 1 → 33 (2026-12-06-i)
+//   톱 = 정지 구간 29~32의 3/4 지점 = 29+round(0.75×3)=31 / [2026-12-06-o] 톱→임팩트 높이 변화 비율에 가장 가까운 프레임:
+//   34 = 40%, 35 = 60%, 36 = 80% → P5(47%) = 34(차 7%p < 13%p) · P6(74%) = 36(차 6%p < 14%p)
 //   어드레스 = 0.591 이상인 마지막 프레임 19 − 6 = 13 / 피니시 = 정지 시작 47(임팩트+10) + 10 = 57
 const wy = [], en = [];
 for (let i = 0; i < 60; i++) { wy.push(i < 20 ? 0.6 : i < 30 ? 0.6 - 0.03 * (i - 19) : i < 33 ? 0.3 : i < 38 ? 0.3 + 0.06 * (i - 32) : 0.35); en.push(i >= 20 && i <= 40 ? 0.02 : 0.001); }
 const ph = GC.detectPhases(wy, en, 30);
-eq('합성: 어드레스 13 / 톱 31 / P5 33 / P6 34 / 임팩트 37 / 피니시 57', [ph.address, ph.top, ph.p5, ph.p6, ph.impact, ph.finish], [13, 31, 33, 34, 37, 57]);
+eq('합성: 어드레스 13 / 톱 31 / P5 34 / P6 36 / 임팩트 37 / 피니시 57', [ph.address, ph.top, ph.p5, ph.p6, ph.impact, ph.finish], [13, 31, 34, 36, 37, 57]);
 // 11) 실제 영상에서 뽑은 손목 높이·움직임량(test/fixtures/series.json)으로 단계 추출 — 기준값은 프레임을 눈으로 확인해 정함(docs/verify_phases_*.png)
 //   QED A(30fps): 톱 70 · 임팩트 79 · 피니시 110 (±2프레임) / GDR 1·2(120fps): 톱 약 205~211 · 임팩트 241 / 242 · 피니시 자세 잡힌 구간(±8프레임 = 30fps의 ±2와 같은 시간)
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'series.json'), 'utf8'));
@@ -91,11 +92,12 @@ const within = (name, got, exp, tol) => { const ok = Math.abs(got - exp) <= tol;
 eq('순서 점검: 정상', GC.phaseIssues({ address: 1, top: 5, p5: 7, p6: 10, impact: 12, finish: 20 }, 3), []);
 eq('순서 점검: P5=P6 같은 프레임', GC.phaseIssues({ address: 1, top: 5, p5: 9, p6: 9, impact: 12, finish: 20 }, 3), ['P5·P6 같은 프레임(f9)']);
 eq('순서 점검: 역전 + 간격', GC.phaseIssues({ address: 1, top: 8, p5: 7, p6: 9, impact: 12, finish: 20 }, 3), ['톱(f8)가 P5(f7)보다 뒤', 'P5↔P6 간격 2프레임(최소 3)']);
-// P6 허벅지 기준: 트레일 골반 0.55 · 무릎 0.75 → 0.55 + 0.1×0.20 = 0.57 넘는 첫 프레임(리드손목 0.2 + 0.05×(i−30)) → i = 38(0.60)
+// [2026-12-06-o] P6 허벅지 기준은 점검만(P6 값은 높이 비율 그대로). 골반 0.55·무릎 0.75 → 0.57 처음 f40, 비율 P6와 0.1초(3프레임) 안 → 경고 없음 / 골반 0.3·무릎 0.5 → 0.32 처음 f35 → 다름 경고
 { const n = 60, wy = [], en = [], lead = [], hip = [], knee = [];
   for (let i = 0; i < n; i++) { const y = i < 20 ? 0.6 : i < 30 ? 0.6 - 0.04 * (i - 19) : i < 33 ? 0.2 : i < 42 ? 0.2 + 0.05 * (i - 32) : 0.4; wy.push(y); lead.push(y); hip.push(0.55); knee.push(0.75); en.push(i >= 20 && i <= 42 ? 0.02 : 0.001); }
   const base = GC.detectPhases(wy, en, 30, { gap: 1 }), r = GC.detectPhases(wy, en, 30, { gap: 1, lead, hip, knee, p6Thigh: 0.1 });
-  eq('허벅지 기준 P6 = f40(0.60 ≥ 0.57 처음, 32+8)', [base.p6, r.p6], [base.p6, 40]);
+  const far = GC.detectPhases(wy, en, 30, { gap: 1, lead, hip: hip.map(() => 0.3), knee: knee.map(() => 0.5), p6Thigh: 0.1 }), two = x => x.issues.some(t => /두 기준/.test(t));
+  eq('허벅지 기준은 점검만: P6 그대로 · 가까우면 경고 없음 / 멀면 경고', [r.p6 === base.p6, two(r), far.p6 === base.p6, two(far)], [true, false, true, true]);
   eq('두 기준 차이 ' + (40 - base.p6) + '프레임 > 0.1초(3프레임)면 수동 확인', r.issues.some(x => /두 기준/.test(x)), Math.abs(40 - base.p6) > 3);
   const lw = lead.slice(); const r2 = GC.detectPhases(wy, en, 30, { gap: 1, lead: lw, hip, knee, vis: lead.map(() => 0.3) });
   eq('리드손목 인식 30% → 불확실 사유', r2.issues.some(x => /불확실/.test(x)), true); }
@@ -125,6 +127,21 @@ eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })
   eq('골퍼 기준이 있으면 뒤 사람이 먼저 나와도 골퍼', GC.pickPerson([back, golfer], ref), 1);
   eq('뒤 사람만 잡힘 → 골퍼 아님(-1, 앞뒤로 메움)', GC.pickPerson([back], ref), -1);
   eq('골퍼가 조금 움직임(골반 0.03) → 골퍼', GC.pickPerson([P(0.53, 0.26, 0.56)], ref), 0); }
+// 18-2) [2026-12-06-o] 실제 영상 GDR 7I 17:13(정면 120fps) — 정희님이 직접 고친 단계가 정답. 120fps는 ±4프레임(= 30fps ±1)
+{ const G = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'series_gdr1713.json'), 'utf8')), T = G.truth;
+  const r = GC.detectPhases(G.wy, G.en, 120, { gap: 3, topWin: 0, lead: G.lead, hip: G.hip, knee: G.knee, vis: G.vis, p6Thigh: 0.1 });
+  ['address', 'top', 'p5', 'p6', 'impact', 'finish'].forEach(k => within('GDR 17:13 ' + k + ' (정답 f' + T[k] + ')', r[k], T[k], 4));
+  eq('GDR 17:13 예전 규칙(P5 f224·P6 f226)보다 P6가 정답에 가까움', Math.abs(r.p6 - T.p6) < Math.abs(G.auto_before.p6 - T.p6), true); }
+// 18-3) [2026-12-06-o] 영상 실제 fps: 4프레임씩 같은 값(GDR 16:27처럼 30fps를 120fps로 읽음) → 4 / 매 프레임 다름 → 1 / 2개씩 → 2 / 자료 부족 → 1
+{ const row = v => [[v, v, 0.9], [v + 0.1, v, 0.9]], rep = (k, n) => Array.from({ length: n }, (_, i) => row(Math.floor(i / k) * 0.01));
+  eq('반복 묶음 크기', [GC.repeatFactor(rep(4, 64)), GC.repeatFactor(rep(1, 64)), GC.repeatFactor(rep(2, 64)), GC.repeatFactor(rep(4, 8))], [4, 1, 2, 1]);
+  eq('빈칸(인식 못 한 프레임)은 건너뜀', GC.repeatFactor(rep(4, 64).map((r, i) => i % 9 === 0 ? null : r)), 4); }
+// 18-4) [2026-12-06-o] 임팩트 점검: 손이 어드레스 높이로 75% 못 돌아오면 '임팩트 확인' 경고(합성 곡선은 100% → 경고 없음 / 손이 0.48까지만 → (0.48−0.3)/(0.6−0.3)=60%)
+{ const ret = x => x.issues.some(t => /어드레스 높이로/.test(t));
+  const w2 = wy.map((v, i) => i >= 33 && i < 38 ? Math.min(v, 0.48) : v);
+  eq('임팩트 복귀 점검(정상 / 60%)', [ret(GC.detectPhases(wy, en, 30)), ret(GC.detectPhases(w2, en, 30))], [false, true]);
+  const G = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'series_gdr1713.json'), 'utf8'));
+  eq('실제 영상(QED A·GDR 1·2·17:13)은 임팩트 경고 없음', [GC.detectPhases(FX.qedA.wy, FX.qedA.en, 30), GC.detectPhases(FX.gdr1.wy, FX.gdr1.en, 120), GC.detectPhases(FX.gdr2.wy, FX.gdr2.en, 120), GC.detectPhases(G.wy, G.en, 120)].map(ret), [false, false, false, false]); }
 // 19) [2026-12-06-m] 단계 기준 자세 점검(오른손: 앞손 15, 앞어깨 11, 오른 골반 24·무릎 26). 어깨 y 0.3 · 골반 0.55 · 무릎 0.75
 { const B = (wx, wy) => { const l = Array.from({ length: 33 }, () => [0.5, 0.5, 0.9]); l[11] = [0.55, 0.3, 0.9]; l[12] = [0.45, 0.3, 0.9]; l[23] = [0.53, 0.55, 0.9]; l[24] = [0.47, 0.55, 0.9]; l[25] = [0.53, 0.75, 0.9]; l[26] = [0.47, 0.75, 0.9]; l[15] = [wx, wy, 0.9]; return l; };
   const ok = (k, l, ad) => GC.poseLook(k, l, ad || null, 'R', 1).map(x => x.ok);
