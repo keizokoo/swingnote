@@ -1,9 +1,53 @@
-# 스윙노트 — 작업 규칙
+# 스윙노트 (swingnote)
 
-- 단일파일 PWA. **원본은 `src/app.html` + `src/calc.js`**, `python3 src/build.py`로 `index.html`을 만든다(index.html을 직접 고치지 않는다).
-- 수정할 때마다: `APP_BUILD` 맨 앞에 새 빌드·변경 요약(이전은 "이전:"으로) → `sw.js`의 `CACHE_NAME`도 같은 빌드로.
-- 검증(전달 전 필수): ① `node test/calc.test.js` ② `node test/gas.test.js` ③ script 블록 `node --check` ④ DOM id 대조(작은따옴표·`$('id')` 포함, 0건이면 실패) ⑤ 원본 대비 diff.
-- 반영: 브랜치 → PR → 정희님 병합. main에 직접 push 금지.
-- 서버: `gas/Code.gs`가 원본(FULL본으로 전달). **비밀값(Gemini 키·APP_TOKEN)은 스크립트 속성에만** — 이 저장소는 공개라 코드·문서·테스트에 실제 키·주소를 쓰지 않는다.
-- 판정 기준값(castLoss 15°, 사이드스핀 500, 머리 4/5cm, 손 12cm)은 임시값. 바꾸면 테스트 기대값도 같이.
-- 저장 키 접두사 `swn_`, IndexedDB `swingnote`. 동기화 병합은 `GC.mergeById`(id + u + del).
+## 무엇
+- 연습장(QED 30fps · GDR 120fps · UDR) 스윙 영상을 불러와 단계 6장 자동 추출 → 자동 측정 → 2탭 캐스팅 → 베스트 비교 → AI 코칭 → 드릴 카드·스윙 키 메모로 잇는 개인용 PWA.
+- 다른 앱(마이라이프·바디·머니트레일)과 **합치지 않은 별도 앱**(2026-12-06 결정). 이 저장소만 열고 작업한다.
+- 파일: `index.html`(조립 결과물) · `sw.js` · `manifest.json` · 아이콘. **원본은 `src/app.html` + `src/calc.js`**, `python3 src/build.py`로 `index.html`을 만든다(index.html을 직접 고치지 않는다).
+- 서버: `gas/Code.gs`(구글 시트 '스윙노트'에 붙은 Apps Script 웹앱) — AI 코칭(Gemini)·스크린샷 숫자 읽기·시트 백업('스윙노트 백업' 탭, 4만 자 조각).
+- 버전: 앱 `APP_BUILD`(src/app.html), 서버 `CODE_VERSION`(gas/Code.gs), `sw.js`의 `CACHE_NAME`. 고칠 때마다 올리고 "Code.gs ○○와 짝"을 적는다.
+- 호스팅: GitHub Pages(main). 디자인: 머니트레일과 같은 글꼴·색·버튼(DECISIONS.md).
+
+## 자동으로 돌아가는 것
+- **PR 자동 검사**(`.github/workflows/pr-check.yml`): 문법·DOM id·버전 올림·토큰 노출 + 계산 기준값(`.github/pr-check/golden.mjs` → `test/calc.test.js` 51개 + `test/gas.test.js` 18개). 문법 오류·기준값 불일치면 ❌(병합하지 않음).
+- **반영 확인 알림**(`.github/workflows/deploy-watch.yml`): main 병합 뒤 Pages·서버 반영을 확인해 텔레그램으로 알림. 저장소 Secrets `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID`가 없으면 조용히 건너뜀.
+- **서버 자동 배포**: main에 병합된 `gas/Code.gs`를 "Claude 배포기"(moneytrail 저장소 `tools/gas-deployer/`)가 5분 안에 Apps Script에 반영(웹앱 주소 유지, 백업·되돌리기 있음). 배포기 등록이 끝나기 전에는 정희님이 Code.gs를 직접 붙여넣어야 함 → ▶ 칸 확인.
+- `check.mjs`·`watch.mjs`·두 workflow는 세 앱 저장소 공통 파일을 복사한 것. 세 앱 쪽이 바뀌면 같이 맞춘다(스윙노트는 shared.json 지문 대조에는 안 들어감).
+
+## 이 앱만의 주의점
+- 비밀값(Gemini 키·APP_TOKEN)은 **스크립트 속성에만**. 이 저장소는 공개 — 코드·문서·테스트에 실제 키·웹앱 주소·시트 번호·메일 주소를 쓰지 않는다. 앱의 서버 주소·비밀번호는 `swn_server_v1`(이 기기에만, 백업·내보내기 제외).
+- 단계 추출 규칙(`detectPhases`)·판정 기준값(castLoss 15°, 사이드스핀 500, 머리 4/5cm, 손 12cm)을 바꾸면 `test/calc.test.js` 기댓값도 같은 PR에서. 판정 기준값은 임시값(실제 영상 10개 이상 모이면 재조정).
+- 실제 영상 기준 프레임: QED A 톱 70·P6 77·임팩트 79·피니시 110 / GDR 1 톱≈208·임팩트 241·피니시≈297 / GDR 2 톱≈208·임팩트 242·피니시≈320 (docs/verify_phases_*.jpg). 120fps는 ±8프레임 = 30fps ±2.
+- 캐스팅 각도는 정면(FO) 영상만 믿는다. 뒤쪽(DTL)은 짝 정면 값을 쓴다. 짝: QED는 파일 이름 시각, GDR은 불러올 때 체크.
+- AI 응답은 `normAi`(앱)·`normCoach_`(서버) 두 곳에서 모양을 정리. 측정값과 어긋나면 "판단 보류".
+- 저장 키 접두사 `swn_`(이름 바꾸면 이전 코드 필수), IndexedDB `swingnote`(videos·poses·imgs·ball). 병합은 `GC.mergeById`(id + u + del).
+- `hidden` 속성은 전역 `[hidden]{display:none!important}`로 동작(.btn이 display를 가져서 생긴 문제, 2026-12-06-e).
+
+## 작업 규칙 (모든 앱 공통)
+- 코드 수정: `solo-app-code-edit` 스킬, 새 기능: `solo-app-new-build`, 정희님 화면 조작 안내: `gas-nondev-walkthrough`.
+- 검증(전달 전 필수): `node test/calc.test.js` · `node test/gas.test.js` · `node .github/pr-check/check.mjs`(문법·DOM·기준값) · 원본 대비 diff · Playwright로 열어 콘솔 오류 없음(폭 360·412, 다크).
+- 작업은 브랜치 → PR → 정희님 병합. main에 직접 push 금지. 올리기 전에 그 브랜치의 PR이 이미 병합됐는지 확인하고, 병합됐으면 main에서 새 브랜치.
+- 서버 코드는 FULL본. Apps Script에서 정희님이 "선택해서 실행"할 함수 이름은 `_`로 끝나지 않게.
+- 앱 화면에서 할 수 있게 만든다(편집기에서 함수 실행시키지 않기).
+
+## 사용자
+- 비개발자 1인 운영. 한국어 존댓말, 결론 먼저, 할 일은 번호 단계(어느 화면 → 어떤 버튼 → 성공하면 보이는 것 → 안 될 때). 어려운 말은 괄호로 풀이(병합 = 앱에 합치는 버튼).
+- 코드를 붙여넣게 할 때는 경로만 말하지 말고 채팅에 전체 코드 또는 GitHub "Copy raw file" 버튼 위치까지 안내.
+
+## 세션 운영 규칙
+- **시작할 때:** 아래 "▶ 이어서 할 일"과 "남은 일"을 먼저 읽고 첫 답변 맨 앞에 한두 줄로 알린다. "이어서 작업"이라고만 하면 ▶ 칸의 '바로 시작' 1순위를 묻지 않고 시작한다.
+- **방향이 바뀌면 그 자리에서** ▶ 칸·ROADMAP·DECISIONS.md를 고쳐 PR에 넣는다(답을 기다리며 멈출 때도).
+- **끝낼 때:** 같은 PR에서 ▶ 칸(순위·작업 이름·상태·첫 단계)·남은 일·ROADMAP.md를 갱신. 채팅의 "다음에 할 일"은 ▶ 칸을 그대로 옮긴다. 마지막 안내 끝에: "새 대화에서 이어 하기: ① claude.ai/code 새 대화 ② 저장소 **swingnote만** 선택 ③ `이어서 작업`".
+- 확정된 결정은 `DECISIONS.md` 맨 위에 날짜와 한 줄로.
+
+## ▶ 이어서 할 일
+- 갱신: 2026-12-06 · 갱신한 대화: "골프드릴 스윙영상 분석 MVP"(자동 작업 셋팅)
+1. **배포기에 스윙노트 등록** — 조건 있음: 정희님이 새 Deployer.gs 붙여넣기 + 스윙노트 스크립트 ID·배포 ID 넣기(moneytrail PR "배포기에 스윙노트 추가"). 끝나면 Code.gs 수정이 자동 반영되는지 다음 서버 PR에서 확인.
+2. **실제 영상 점검** — 조건 있음: 정희님이 폰에서 GDR 분석 시간·숫자 읽기·AI 코칭 결과 캡처를 보내 주면 → 숫자 맞는지·코칭 품질 확인 → 필요하면 Code.gs 지시문 수정.
+3. **판정 기준값 재조정** — 조건 있음: 실제 영상 10개 이상.
+
+## 남은 일
+- [사용자] 폰에 설치(앱 첫 화면 "📲 폰에 설치" 카드)
+- [사용자] (선택) 저장소 Settings → Secrets and variables → Actions에 `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID` — 넣으면 반영 알림이 텔레그램으로 옴
+- [사용자] UDR 영상 1개 보내기(fps·각도 확인)
+- [Claude] 위 ▶ 칸 1~3

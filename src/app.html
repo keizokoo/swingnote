@@ -8,7 +8,8 @@
 <script>(function(){try{var t=localStorage.getItem('swn_theme_v1')||'dark';document.documentElement.setAttribute('data-theme',t);var p=localStorage.getItem('swn_palette_v1');if(p)document.documentElement.setAttribute('data-palette',p);}catch(e){}})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <style>
 /* ===== 디자인: 머니트레일(moneytrail index.html :root / html[data-theme="dark"] / html[data-palette]) 그대로 ===== */
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
@@ -66,7 +67,7 @@ main,.top{position:relative;z-index:1}
 ::selection{background:rgba(var(--accent-rgb),0.18)}
 button,input,select,textarea{font:inherit;color:inherit}
 .top{position:sticky!important;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--border-soft)}
-.brand{width:34px;height:34px;border-radius:10px;background:var(--grad-1);display:grid;place-items:center;font-size:16px;box-shadow:var(--shadow-glow)}
+.brand{width:34px;height:34px;border-radius:10px;object-fit:cover;flex:none;box-shadow:var(--shadow-glow)}
 .top h1{font-family:var(--font-display);font-weight:700;font-size:19px;letter-spacing:-0.01em;margin:0;flex:1}
 .top .sub{font-size:11px;color:var(--text-faint);display:block;font-weight:500}
 main{padding:12px 12px calc(var(--tabh) + var(--barh) + 24px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
@@ -76,6 +77,7 @@ main{padding:12px 12px calc(var(--tabh) + var(--barh) + 24px + env(safe-area-ins
 .hint{font-size:12.5px;color:var(--text-dim);margin:4px 0}
 .faint{color:var(--text-faint)}
 .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
 .btn{min-height:var(--tap);padding:0 18px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:14px;font-weight:600;box-shadow:var(--shadow-sm);transition:all .15s ease;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.primary{background:var(--grad-1);border:0;color:#fff;box-shadow:var(--shadow-glow)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--text-dim);box-shadow:none}
@@ -183,7 +185,7 @@ input[type=range]{width:100%;height:36px}
 <body>
 <div class="blob blob-1"></div><div class="blob blob-2"></div><div class="blob blob-3"></div>
 <header class="top">
-  <div class="brand">⛳</div>
+  <img class="brand" src="icon-192.png" alt="" width="44" height="44">
   <h1>스윙노트<span class="sub" id="top-sub">스윙 분석 · 드릴 · 스윙 키</span></h1>
   <button class="btn sm ghost" id="theme-btn" aria-label="다크/라이트 전환">🌙</button>
 </header>
@@ -191,6 +193,11 @@ input[type=range]{width:100%;height:36px}
 <main>
   <div class="demo-ribbon" id="demo-ribbon">영상은 이 기기에만 저장돼요. AI 서버가 연결되지 않아 AI 코칭은 가짜 응답이에요(설정 → AI 서버).</div>
 
+  <div class="card install-tip" id="install-tip" hidden>
+    <div class="row"><b class="grow">📲 폰에 설치하면 앱처럼 열려요</b><button class="btn sm ghost" id="install-x" aria-label="닫기">✕</button></div>
+    <p class="hint" id="install-how"></p>
+    <button class="btn sm primary" id="install-btn" hidden>홈 화면에 설치</button>
+  </div>
   <!-- ===== 1. 스윙 분석 탭 ===== -->
   <section class="tab on" id="tab-an">
     <div id="an-list-view">
@@ -319,6 +326,11 @@ input[type=range]{width:100%;height:36px}
       </div>
     </div>
     <div class="card">
+      <h3>📲 폰에 설치</h3>
+      <p class="hint" id="st-install-how"></p>
+      <button class="btn sm primary" id="st-install-btn" hidden>홈 화면에 설치</button>
+    </div>
+    <div class="card">
       <h3>🎥 출처별 기준값</h3>
       <p class="hint">불러올 때 고른 출처의 프레임 수(fps)·촬영 각도를 써요. QED(30fps)·GDR(120fps)은 샘플 영상으로 확인했고, UDR 값은 아직 실제 영상으로 확인 전(미확인)이에요.</p>
       <table class="m" id="st-src"></table>
@@ -375,7 +387,7 @@ input[type=range]{width:100%;height:36px}
 </script>
 <script>
 'use strict';
-const APP_BUILD = '2026-12-06-d (GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-e (새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -569,7 +581,7 @@ async function renderAnalyze(){
   fc.innerHTML = '<option value="">모든 클럽</option>' + CLUBS.map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
   const list = anLive().filter(r => !cur || r.club === cur).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   $('an-count').textContent = list.length + '개';
-  if (!list.length) { $('an-list').innerHTML = '<div class="empty"><span class="ico">🏌️</span>QED·UDR에서 받은 스윙 영상을<br>아래 <b>＋ 영상 불러오기</b>로 넣어 보세요.<br><span class="hint">촬영은 하지 않아요. 영상은 이 기기에만 저장돼요.</span></div>'; return; }
+  if (!list.length) { $('an-list').innerHTML = '<div class="empty"><span class="ico">🏌️</span>QED·GDR·UDR에서 받은 스윙 영상을<br>아래 <b>＋ 영상 불러오기</b>로 넣어 보세요.<br><span class="hint">촬영은 하지 않아요. 영상은 이 기기에만 저장돼요.</span></div>'; return; }
   $('an-list').innerHTML = list.map(r => `<div class="vcard" data-open="${r.id}">
       <img data-thumb="${r.id}" alt="">
       <div class="grow"><div class="t">${esc(r.date)} ${esc(r.time)} · ${esc(r.club)}</div>
@@ -1087,6 +1099,30 @@ async function cleanVideos(mode){
   for (const r of targets) { await IDB.del('videos', r.id).catch(() => {}); r.hasVideo = false; r.u = nowIso(); }
   saveAN(); renderSettings(); toast(`${targets.length}개 원본을 지웠어요.`);
 }
+/* ===== 폰에 설치(PWA) — 안드로이드 크롬은 설치 창을 바로 띄우고, 아이폰·다른 브라우저는 누를 곳을 안내 ===== */
+const Inst = { ev: null };
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+function installHow(){
+  if (isStandalone()) return '✅ 지금 설치된 앱으로 열려 있어요.';
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) return /CriOS|FxiOS|EdgiOS/.test(ua) ? '아이폰은 <b>사파리</b>에서 이 주소를 연 뒤 → 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b> → 추가.' : '아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>.';
+  if (Inst.ev) return '아래 <b>홈 화면에 설치</b>를 누르고 → <b>설치</b>. 홈 화면에 스윙노트 아이콘(클럽과 공 그림)이 생겨요.';
+  if (/SamsungBrowser/.test(ua)) return '삼성 인터넷: 아래 메뉴(≡) → <b>현재 페이지 추가</b> → <b>홈 화면</b>.';
+  return '크롬 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>) → <b>설치</b>.';
+}
+function renderInstall(){
+  const how = installHow(), can = !!Inst.ev && !isStandalone();
+  $('st-install-how').innerHTML = how; $('st-install-btn').hidden = !can;
+  const tip = $('install-tip'); tip.hidden = isStandalone() || localStorage.getItem('swn_installtip_v1') === 'x';
+  $('install-how').innerHTML = how; $('install-btn').hidden = !can;
+}
+async function doInstall(){
+  if (!Inst.ev) { renderInstall(); return toast('브라우저 메뉴에서 설치해 주세요(안내 참고).'); }
+  Inst.ev.prompt(); const r = await Inst.ev.userChoice.catch(() => ({})); Inst.ev = null;
+  toast(r.outcome === 'accepted' ? '설치했어요. 홈 화면의 스윙노트 아이콘으로 열어 주세요.' : '설치를 취소했어요.'); renderInstall();
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); Inst.ev = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { Inst.ev = null; localStorage.setItem('swn_installtip_v1', 'x'); renderInstall(); });
 function ribbon(){ const el = $('demo-ribbon'); if (el) el.hidden = serverOn(); }
 function saveSrv(){
   const url = $('st-srv-url').value.trim();
@@ -1199,12 +1235,14 @@ function bind(){
   $('st-clean-keep').onclick = () => cleanVideos('keepBest');
   $('st-export').onclick = exportJson;
   $('st-import').onclick = () => $('st-import-file').click();
+  $('install-btn').onclick = doInstall; $('st-install-btn').onclick = doInstall;
+  $('install-x').onclick = () => { localStorage.setItem('swn_installtip_v1', 'x'); renderInstall(); toast('설정 → 폰에 설치에서 언제든 볼 수 있어요.'); };
   $('st-srv-save').onclick = saveSrv; $('st-srv-test').onclick = testSrv; $('st-sync-up').onclick = syncUp; $('st-sync-down').onclick = syncDown;
   $('ball-read-btn').onclick = readBall;
   $('st-import-file').onchange = e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; };
 }
 
-applyTheme(); bind(); ribbon(); setTab('an');
+applyTheme(); bind(); ribbon(); renderInstall(); setTab('an');
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('error', e => console.error('[스윙노트]', e.message));
 </script>

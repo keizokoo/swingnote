@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C5CFC"/><stop offset="0.55" stop-color="#4F7BF0"/><stop offset="1" stop-color="#17D9B4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.2" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#E4E7F7"/>
+    </linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#CFD4EE"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0.36" cy="0.32" r="0.72">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#F3F4FB"/><stop offset="1" stop-color="#C3C8E2"/>
+    </radialGradient>
+    <filter id="sh" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#15104A" flood-opacity="0.35"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <!-- 스윙 궤적: 백스윙 위에서 공까지 내려오는 큰 호 -->
+  <path d="M 196 420 C 214 640 330 770 520 800" fill="none" stroke="url(#trail)" stroke-width="54" stroke-linecap="round" opacity="0.9"/>
+  <!-- 클럽: 그립 → 샤프트 → 아이언 헤드 -->
+  <g filter="url(#sh)">
+    <line x1="268" y1="196" x2="508" y2="720" stroke="url(#shaft)" stroke-width="30" stroke-linecap="round"/>
+    <line x1="268" y1="196" x2="318" y2="306" stroke="#2A2350" stroke-width="40" stroke-linecap="round"/>
+    <path d="M 486 690 L 548 664 Q 600 650 616 700 L 640 790 Q 648 828 610 836 L 470 842 Q 432 842 440 806 Z" fill="url(#head)"/>
+    <path d="M 500 760 L 606 744 M 496 792 L 616 778" stroke="#AEB4D6" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <!-- 공 -->
+  <g filter="url(#sh)">
+    <circle cx="762" cy="770" r="92" fill="url(#ball)"/>
+    <g fill="#9AA0C6" opacity="0.5">
+      <circle cx="728" cy="736" r="9"/><circle cx="764" cy="728" r="9"/><circle cx="798" cy="740" r="9"/>
+      <circle cx="714" cy="772" r="9"/><circle cx="750" cy="766" r="9"/><circle cx="786" cy="768" r="9"/><circle cx="818" cy="778" r="9"/>
+      <circle cx="732" cy="806" r="9"/><circle cx="768" cy="804" r="9"/><circle cx="802" cy="810" r="9"/>
+    </g>
+  </g>
+  <!-- 임팩트 속도선 -->
+  <g stroke="#ffffff" stroke-width="16" stroke-linecap="round" opacity="0.9">
+    <line x1="880" y1="690" x2="930" y2="664"/><line x1="892" y1="770" x2="950" y2="770"/><line x1="880" y1="850" x2="930" y2="876"/>
+  </g>
+  <!-- 반짝(스윙 키) -->
+  <path d="M 770 220 l 24 56 56 24 -56 24 -24 56 -24 -56 -56 -24 56 -24 z" fill="#FFC85A"/>
+</svg>

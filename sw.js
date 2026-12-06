@@ -1,8 +1,8 @@
 // 스윙노트 서비스워커 — 앱 화면은 온라인이면 항상 최신(no-store), 오프라인이면 저장본.
 // MediaPipe(버전 고정 파일)·자세 모델은 한 번 받으면 저장본을 써서 연습장 오프라인에서도 분석 가능.
-const CACHE_NAME = 'swingnote-2026-12-06-d';
+const CACHE_NAME = 'swingnote-2026-12-06-e';
 const MP_CACHE = 'swingnote-mediapipe-0.10.14';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png', './favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(APP_SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME && k !== MP_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const isMP = u => (u.hostname === 'cdn.jsdelivr.net' && u.pathname.startsWith('/npm/@mediapipe/tasks-vision@')) || (u.hostname === 'storage.googleapis.com' && u.pathname.startsWith('/mediapipe-models/'));
