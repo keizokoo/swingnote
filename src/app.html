@@ -391,6 +391,7 @@ input[type=range]{width:100%;height:36px}
         <h3>➡️ 결과 연결</h3>
         <div class="row"><button class="btn grow" id="go-drill">드릴 카드로</button><button class="btn grow" id="go-memo">스윙 키 메모로 저장</button></div>
         <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="an-reanalyze">다시 자동 추출</button><button class="btn sm ghost danger" id="an-delete">이 영상 삭제</button></div>
+        <div class="row" style="margin-top:8px" id="diag-row" hidden><button class="btn sm" id="diag-export">📤 분석 자료 내보내기(점검용)</button><span class="hint grow">관절 좌표·단계 번호만(영상·사진 없음, 약 100KB). 단계를 직접 맞게 고친 뒤 내보내면 정답으로 써요.</span></div>
       </div>
     </div>
 
@@ -526,7 +527,7 @@ input[type=range]{width:100%;height:36px}
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -806,6 +807,7 @@ function renderDetail(){
   $('phase-chk').hidden = !r.phases || r.status !== 'done' || kf.ok;
   $('phase-chk-why').textContent = kf.issues.join(' · ');
   // 2026-12-06-j: [다시 자동 추출]을 단계 사진 바로 아래에도(맨 아래 버튼은 찾기 어려움). 원본 영상을 지웠으면 못 함
+  $('diag-row').hidden = !CFG.dev || r.status !== 'done'; // 2026-12-06-l 점검용 내보내기(개발자 모드)
   $('an-reanalyze-top').hidden = r.status !== 'done'; $('an-reanalyze-top').disabled = !r.hasVideo;
   $('an-reanalyze-hint').textContent = r.status === 'done' ? (r.hasVideo ? '새 규칙(P5·P6 순서·신뢰도)으로 단계를 다시 찾아요' : '원본 영상을 지워서 다시 추출할 수 없어요 — ◀ ▶로 직접 고쳐 주세요') : '';
   if (r.phases && r.auto && PHASES.some(p => r.auto[p.k] !== r.phases[p.k])) notes.push('주황 글자 = 직접 고친 단계(자동 값: ' + PHASES.filter(p => r.auto[p.k] !== r.phases[p.k]).map(p => p.label + ' f' + r.auto[p.k]).join(', ') + ')');
@@ -1293,6 +1295,21 @@ async function showPayload(){
   pre.hidden = false;
 }
 
+
+/* ===== 점검용 분석 자료 내보내기(2026-12-06-l): 실제 영상으로 단계 추출 규칙을 맞추기 위한 자료. 영상·사진·서버 주소는 넣지 않음 ===== */
+async function exportDiag(){
+  const r = Det.rec; if (!r || r.status !== 'done') return toast('먼저 분석이 끝나야 해요.');
+  const p = await IDB.get('poses', r.id).catch(() => null), fr = (p && p.frames) || Det.poses || [];
+  const K = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28], q = v => Math.round(v * 1000) / 1000;
+  const out = { app: 'swingnote-diag', v: 1, build: APP_BUILD.slice(0, 12), at: nowIso(), hand: CFG.hand, model: r.model || CFG.model,
+    rec: { name: r.name, source: r.source, club: r.club, view: r.view, fps: r.fps, w: r.w, h: r.h, nFrames: r.nFrames, phases: r.phases, auto: r.auto, conf: r.conf, issues: r.issues || [], notes: r.notes || [], lost: r.lost, phaseOk: !!r.phaseOk, viewScore: r.viewScore },
+    keys: K, frames: fr.map(f => f && f.lm ? K.map(k => f.lm[k] ? [q(f.lm[k][0]), q(f.lm[k][1]), f.lm[k][2]] : null) : null) };
+  const name = `swingnote-diag-${(r.date || '').replace(/-/g, '')}-${(r.time || '').replace(':', '')}-${r.source}-${r.view}.json`;
+  const file = new File([JSON.stringify(out)], name, { type: 'application/json' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('내려받기 폴더에 저장했어요: ' + name, 3500);
+}
 /* ===== 단계 수정·베스트·삭제 ===== */
 async function setPhaseHere(){
   const r = Det.rec; if (!r.phases) return;
@@ -2079,6 +2096,7 @@ function bind(){
   $('go-memo').onclick = memoFromAnalysis;
   $('an-reanalyze').onclick = () => analyze(Det.rec);
   $('an-reanalyze-top').onclick = () => analyze(Det.rec);
+  $('diag-export').onclick = exportDiag;
   $('an-delete').onclick = () => deleteRec(Det.rec.id);
   $('cmp-back').onclick = () => { anView = 'detail'; renderAnalyze(); renderActionBar(); };
   $('cmp-seg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { Cmp.mode = b.dataset.m; renderCompare(); } };
