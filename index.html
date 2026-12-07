@@ -231,6 +231,20 @@ input[type=range]{width:100%;height:36px}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:88vh;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .2s}
 .sheet{visibility:hidden}.sheet.on{transform:none;visibility:visible}
 .sheet h3{margin:0 0 6px}
+/* 2026-12-06-u 레슨 목록(접힘)·상세 시트 — 폭 700px 이상이면 가운데 모달 */
+.lsrow{display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:10px 12px;margin:0 0 6px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:inherit;font:inherit;cursor:pointer}
+.lsrow.hold{opacity:.62}.lsrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lsrt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lsrt b{font-size:14px}.lsr1{font-size:12.5px}.lsr2{font-size:11.5px;color:var(--text-dim)}
+.lsbadge{flex-shrink:0;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--c-good);color:var(--c-good)}.lsbadge.hold{border-color:var(--border);color:var(--text-dim)}
+.lsmore{width:100%;margin-top:2px}
+.lsshd{position:sticky;top:-16px;z-index:2;margin:-16px -16px 8px;padding:12px 16px 10px;background:var(--panel);border-bottom:1px solid var(--border)}
+.lsshd .t{display:flex;align-items:flex-start;gap:8px}.lsshd .t b{flex:1;font-size:16px;line-height:1.35}.lsshd .seg{margin:8px 0 6px}.lsshd .seg button{min-height:34px}
+.lsx{flex-shrink:0;width:36px;height:36px;border-radius:99px;border:1px solid var(--border);background:var(--panel-alt);color:inherit;font-size:16px;cursor:pointer}
+.sheet.lsm{overscroll-behavior:contain}.sheet.lsm .lyj{border:0;padding:0;margin:0;box-shadow:none;background:none}
+@media (min-width:700px){
+  .sheet.lsm{left:50%;right:auto;top:50%;bottom:auto;width:min(720px,92vw);max-height:86vh;border-radius:22px;padding-bottom:16px;transform:translate(-50%,-46%);opacity:0;transition:transform .2s,opacity .2s}
+  .sheet.lsm.on{transform:translate(-50%,-50%);opacity:1}
+}
 .toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--barh) + 22px);transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:12px;font-size:13.5px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .ver{font-size:11px;color:var(--text-faint);text-align:center;margin:18px 0 4px}
@@ -474,6 +488,7 @@ input[type=range]{width:100%;height:36px}
   <!-- ===== 2. 드릴 카드 탭 ===== -->
   <section class="tab" id="tab-dr">
     <div class="row" id="dr-chips" style="margin-bottom:10px"></div>
+    <div class="seg" id="dr-seg"></div>
     <div class="card" id="ls-imp" hidden>
       <h3>📺 레슨 붙여넣기</h3>
       <ol class="hint" style="margin:0 0 8px;padding-left:18px"><li>[📋 Gemini 프롬프트 복사] → Gemini 앱 새 대화에 붙여넣고, 맨 아래 '영상 링크' 자리에 유튜브 링크</li><li>Gemini 답을 <b>전부</b> 복사(요약·시각 목록·JSON 같이 복사해도 돼요)</li><li>아래 칸에 붙여넣고 [검사] → 미리보기 → [💾 저장]</li></ol>
@@ -1065,7 +1080,7 @@ const GC = (() => {
 <script>
 'use strict';
 const SERVER_EXPECT = '2026-12-06d'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-06-t (유튜브 레슨 카드: Gemini 프롬프트로 만든 JSON을 드릴 탭 [📺 레슨 붙여넣기]로 검사·미리보기·저장 → 증상 칩 안 카드(원포인트·타석 감각 3줄·STEP 칸·진행 막대·증상→처방·근거 시각 버튼·확인 전 표시), 찍어치기 카드를 같은 양식으로(진도 그대로) · Code.gs 2026-12-06d와 짝) 이전: 2026-12-06-s (캐스팅 드릴 그림을 ◀ ▶ 단계 넘기기로(단계마다 그림·글 고정, [▶ 재생]일 때만 자동) · 드릴 그림과 위쪽 6단계 기준 자세에 목표 각도(초록)·내 값(빨강) 표시, P6 그림을 목표 각(108°)대로 다시 그림 · 드릴 카드 → 캐스팅에 아이언 찍어치기(이연주 프로) 카드: 유튜브 구간 버튼·원리·캐스팅 vs 언코킹·기존 드릴과 비교·2주 연습 순서·단계 체크리스트(진도 유지·백업)·자가 점검(오늘) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-r (앞/뒤가 자세와 반대로 표시된 영상을 앱 열 때·분석 뒤 자동으로 바로잡음(직접 고른 것도 자세가 확실히 반대면, 일부러 반대로 고르면 한 번 묻기) · 같은 영상 또 불러오면 물어봄 · 캐스팅 진단은 톱→P6 손실 대신 P6 팔–샤프트 각(정면 톱은 원근으로 각이 작게 찍힘) · 목록에 P6 각 표시 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-q (🪝 캐스팅 진단 카드: 정면 영상의 톱 손목 각·톱→P6 풀린 각(2탭)·P6 손 높이·임팩트 앞손 위치 → 원인 1개(톱 꺾임 부족/일찍 풀림/플립) → 드릴·다음 목표 숫자(기준은 임시값) · 드릴 카드에 캐스팅 드릴 4개 움직이는 그림(P6 멈춤·펌프·하프스윙·L자, 내 최근 P6 손 높이를 빨간 선으로) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-p (QED 다시 자동 추출 때 단계가 모두 f0~f5로 무너지던 문제: 첫 프레임이 이전 장면으로 읽힘 → 멀리 건너뛴 뒤 새 장면을 기다림 + 영상 첫 0.4초에선 다운스윙을 찾지 않음 + 톱→임팩트가 0.12초보다 짧으면 ⚠ · 분석 자료 내보내기에 손가락 점·2탭 값 포함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-o (P5·P6 자동 추출 규칙을 실제 영상(GDR 7I 17:13, 정희님이 고친 단계)으로 맞춤: 톱→임팩트 손 높이 47%·74%에 가장 가까운 프레임 · 허벅지 기준은 점검만 · 영상 실제 fps 자동 확인(16:27 GDR = 30fps였음 → 30fps로 다시 분석) · 임팩트에서 손이 어드레스 높이로 75% 못 돌아오면 ⚠ 임팩트 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const APP_BUILD = '2026-12-07-u (드릴 탭을 [드릴]/[레슨 N] 탭으로 나눔: 레슨은 한 줄씩 접힌 목록(제목·원포인트·출처·적용중/보류, 처음 5개 + 더보기) → 누르면 상세 시트(폰은 아래에서, 넓은 화면은 가운데 창)에서 전체 내용·유튜브·적용중/보류·📌 고정·삭제 · 레슨에 선택 칸 status·pinned(없으면 적용중·고정 안 함) · Code.gs 2026-12-06d와 짝) 이전: 2026-12-06-t (유튜브 레슨 카드: Gemini 프롬프트로 만든 JSON을 드릴 탭 [📺 레슨 붙여넣기]로 검사·미리보기·저장 → 증상 칩 안 카드(원포인트·타석 감각 3줄·STEP 칸·진행 막대·증상→처방·근거 시각 버튼·확인 전 표시), 찍어치기 카드를 같은 양식으로(진도 그대로) · Code.gs 2026-12-06d와 짝) 이전: 2026-12-06-s (캐스팅 드릴 그림을 ◀ ▶ 단계 넘기기로(단계마다 그림·글 고정, [▶ 재생]일 때만 자동) · 드릴 그림과 위쪽 6단계 기준 자세에 목표 각도(초록)·내 값(빨강) 표시, P6 그림을 목표 각(108°)대로 다시 그림 · 드릴 카드 → 캐스팅에 아이언 찍어치기(이연주 프로) 카드: 유튜브 구간 버튼·원리·캐스팅 vs 언코킹·기존 드릴과 비교·2주 연습 순서·단계 체크리스트(진도 유지·백업)·자가 점검(오늘) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-r (앞/뒤가 자세와 반대로 표시된 영상을 앱 열 때·분석 뒤 자동으로 바로잡음(직접 고른 것도 자세가 확실히 반대면, 일부러 반대로 고르면 한 번 묻기) · 같은 영상 또 불러오면 물어봄 · 캐스팅 진단은 톱→P6 손실 대신 P6 팔–샤프트 각(정면 톱은 원근으로 각이 작게 찍힘) · 목록에 P6 각 표시 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-q (🪝 캐스팅 진단 카드: 정면 영상의 톱 손목 각·톱→P6 풀린 각(2탭)·P6 손 높이·임팩트 앞손 위치 → 원인 1개(톱 꺾임 부족/일찍 풀림/플립) → 드릴·다음 목표 숫자(기준은 임시값) · 드릴 카드에 캐스팅 드릴 4개 움직이는 그림(P6 멈춤·펌프·하프스윙·L자, 내 최근 P6 손 높이를 빨간 선으로) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-p (QED 다시 자동 추출 때 단계가 모두 f0~f5로 무너지던 문제: 첫 프레임이 이전 장면으로 읽힘 → 멀리 건너뛴 뒤 새 장면을 기다림 + 영상 첫 0.4초에선 다운스윙을 찾지 않음 + 톱→임팩트가 0.12초보다 짧으면 ⚠ · 분석 자료 내보내기에 손가락 점·2탭 값 포함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-o (P5·P6 자동 추출 규칙을 실제 영상(GDR 7I 17:13, 정희님이 고친 단계)으로 맞춤: 톱→임팩트 손 높이 47%·74%에 가장 가까운 프레임 · 허벅지 기준은 점검만 · 영상 실제 fps 자동 확인(16:27 GDR = 30fps였음 → 30fps로 다시 분석) · 임팩트에서 손이 어드레스 높이로 75% 못 돌아오면 ⚠ 임팩트 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -1204,15 +1219,15 @@ function renderActionBar(){
   else if (curTab === 'an' && anView === 'compare') h = '<button class="btn primary" data-act="cmp-back">분석으로</button>';
   else if (curTab === 'ky') h = '<button class="btn primary" data-act="memo-new">＋ 스윙 키 메모</button>';
   else if (curTab === 'dr' && Timer.st.phase !== 'idle') h = '<button class="btn" data-act="t-stop">정지</button><button class="btn" data-act="t-next">' + (Timer.st.phase === 'work' ? '세트 끝 → 휴식' : '바로 다음 세트') + '</button><button class="btn primary" data-act="t-ball" ' + (Timer.st.phase === 'work' ? '' : 'disabled') + '>＋1 공</button>';
-  else if (curTab === 'dr') h = '<button class="btn primary" data-act="t-start">세트 타이머 시작</button>';
+  else if (curTab === 'dr' && drView === 'drill') h = '<button class="btn primary" data-act="t-start">세트 타이머 시작</button>'; // 레슨 탭에선 숨김(목록을 가리지 않게)
   b.innerHTML = h;
   const sp = $('ab-setphase'); if (sp && Det.rec) sp.textContent = '이 프레임 = ' + (PHASES.find(p => p.k === Det.phase) || {}).label;
   const cb = b.querySelector('[data-act="compare"]'); if (cb && Det.draft) { cb.dataset.act = 'phsave'; cb.textContent = '💾 저장 ' + draftN(); }
 }
 
 /* ===== 아래에서 올라오는 창(시트) ===== */
-function openSheet(html){ $('sheet').innerHTML = html; $('sheet').classList.add('on'); $('sheet-bg').classList.add('on'); }
-function closeSheet(){ $('sheet').classList.remove('on'); $('sheet-bg').classList.remove('on'); }
+function openSheet(html, cls){ const sh = $('sheet'); sh.className = 'sheet' + (cls ? ' ' + cls : ''); sh.innerHTML = html; sh.scrollTop = 0; void sh.offsetWidth; sh.classList.add('on'); $('sheet-bg').classList.add('on'); }
+function closeSheet(){ LsSheet = null; $('sheet').classList.remove('on'); $('sheet-bg').classList.remove('on'); }
 
 /* ===== 1-1. 불러오기 ===== */
 async function onFilesChosen(files){
@@ -1827,7 +1842,7 @@ function renderCastDiag(){
       : rep.known ? '<div class="cdcause">🟢 판정한 숫자는 모두 목표 안이에요. 같은 클럽으로 더 쌓이면 추세로 봐요.</div>' : '')
     + (todo.length ? `<p class="hint" style="margin-top:8px">${cs ? '더 정확하게' : '판정하려면'}: ${todo.map((t, i) => `${'①②③'[i]} ${t}`).join('<br>')}</p>` : '')
     + '<p class="faint" style="margin-top:6px">기준값은 임시예요(실제 영상 10개 이상 모이면 다시 맞춤). 🔴 목표 이탈 · 🟡 조금 못 미침 · 🟢 목표 안 · ⚪ 판정 안 함</p>';
-  const g = $('cd-go'); if (g) g.onclick = () => { drSel = 'casting'; cdSel = cd.drill; setTab('dr'); };
+  const g = $('cd-go'); if (g) g.onclick = () => { drSel = 'casting'; cdSel = cd.drill; drView = 'drill'; setTab('dr'); };
   cdStart();
 }
 // 드릴 그림: PH_POSE + 9시(L자)·핸드퍼스트 임팩트·3시. seq = [자세, 움직이는 ms, 멈추는 ms, 설명]
@@ -2366,8 +2381,8 @@ function lessonCard(L, opt){
   const row = (x, on, attr) => `<label class="chk"><input type="checkbox" ${pv ? 'disabled' : `${attr}="${esc(L.id + '|' + x.id)}"`} ${on ? 'checked' : ''}><span><b>${esc(x.label)}</b> ${lsSrc(L, x.src)}${x.detail ? `<br><span class="faint">${esc(x.detail)}</span>` : ''}${attr === 'data-lsd' && on ? ` <span class="faint">✔ ${esc(done[x.id])}</span>` : ''}</span></label>`;
   const trs = L.troubles.slice().sort((a, b) => (b.castCause && b.castCause === myCause) - (a.castCause && a.castCause === myCause));
   const nt = L.appNotes || {};
-  const isOpen = pv || (L.id in LsOpen ? LsOpen[L.id] : !!opt.open);
-  return `<div class="card lyj" id="${dom}"><details data-lso="${esc(L.id)}" ${isOpen ? 'open' : ''}><summary class="lshead"><b>📺 ${esc(L.title)}</b><span class="r">진도 ${n}/${all.length}</span></summary>
+  const isOpen = pv || (L.id in LsOpen ? LsOpen[L.id] : !!opt.open), sh = !!opt.sheet;
+  return `<div class="card lyj" id="${dom}">${sh ? `<div class="lshead"><b>📺 ${esc(L.title)}</b><span class="r">진도 ${n}/${all.length}</span></div>` : `<details data-lso="${esc(L.id)}" ${isOpen ? 'open' : ''}><summary class="lshead"><b>📺 ${esc(L.title)}</b><span class="r">진도 ${n}/${all.length}</span></summary>`}
     <p class="hint">${esc(L.coach || '코치 미상')}${L.club ? ' · ' + esc(L.club) : ''} · 정리 ${esc(L.summarizedAt || '—')}(Gemini 요약) · ${okAt ? `✔ 링크·시각 확인함 ${esc(okAt)}` : `<b>⚠ 링크·시각 확인 전</b>${pv ? '' : ` <button class="btn sm" data-lsok="${esc(L.id)}">확인했어요</button>`}`}</p>
     ${L.onePoint ? `<div class="lsone"><span class="faint">오늘의 원포인트</span><b>${esc(L.onePoint)}</b></div>` : ''}
     ${L.cues.length ? `<div class="lscues">${L.cues.map(c => `<div class="lscue"><span class="lsct ${c.tag === '주의' ? 'warn' : ''}">${esc(c.tag)}</span><span>${esc(c.text)} ${lsSrc(L, c.src)}</span></div>`).join('')}</div>` : ''}
@@ -2384,14 +2399,55 @@ function lessonCard(L, opt){
     ${L.steps.length ? `<h4>단계 체크리스트 <span class="faint">(한 번 하면 계속 체크돼요)</span></h4>` : ''}
     ${L.steps.map(s => `<div class="lyjcat" id="${dom}-st${s.no}">STEP ${s.no} · ${esc(s.name)}${s.srcLabel ? ` <span class="faint">(영상: ${esc(s.srcLabel)})</span>` : ''}${s.reps ? ' · ' + esc(s.reps) : ''}</div>` + s.items.map(x => row(x, !!done[x.id], 'data-lsd')).join('')).join('')}
     ${L.selfCheck.length ? `<h4>자가 점검 <span class="r">오늘 ${L.selfCheck.filter(x => mine.includes(x.id)).length}/${L.selfCheck.length}</span></h4>${L.selfCheck.map(x => row(x, mine.includes(x.id), 'data-lsc')).join('')}` : ''}
-    ${pv ? '' : `<div class="row" style="margin-top:10px"><button class="btn sm" data-lscopy="${esc(L.id)}">📋 JSON 복사(Claude에게 비교·연습 순서 부탁할 때)</button>${L.builtin ? '' : `<button class="btn sm" data-lsdel="${esc(L.id)}">🗑 이 레슨 지우기</button>`}</div>`}
-  </details></div>`;
+    ${pv ? '' : `<div class="row" style="margin-top:10px"><button class="btn sm" data-lscopy="${esc(L.id)}">📋 JSON 복사(Claude에게 비교·연습 순서 부탁할 때)</button>${sh || lsBuiltin(L) ? '' : `<button class="btn sm" data-lsdel="${esc(L.id)}">🗑 이 레슨 지우기</button>`}</div>`}
+  ${sh ? '' : '</details>'}</div>`;
 }
 const SYM_NAME = { casting: '캐스팅', slice: '슬라이스', fat: '뒤땅', top: '탑볼', shank: '생크', other: '기타' };
+// 2026-12-06-u 레슨은 [레슨 N] 탭의 접힌 목록 → 누르면 상세 시트(폰: 아래에서 올라옴 · 폭 700px 이상: 가운데 창)
+// 상태는 레슨 객체의 선택 칸: status('active'|'hold', 없으면 active) · pinned(없으면 false). 기본 레슨(lyj)은 바꿀 때 CFG.lessons에 사본을 둠.
+const lsStat = L => L && L.status === 'hold' ? 'hold' : 'active';
+const lsPin = L => !!(L && L.pinned === true);
+const lsBuiltin = L => !!(L && (L.builtin || L.id === 'lyj'));
+const lsWhen = L => String(L.importedAt || L.summarizedAt || '');
+let drView = 'drill', LsMore = false, LsSheet = null;
+const LS_FIRST = 5;
+function lsHere(){ // 이 증상 레슨 + 기타 레슨, 정렬: 적용중(고정 먼저 → 최신순) → 보류(최신순)
+  return lessonsAll().filter(L => L.symptom === drSel || L.symptom === 'other')
+    .sort((a, b) => (lsStat(a) === 'hold') - (lsStat(b) === 'hold') || lsPin(b) - lsPin(a) || lsWhen(b).localeCompare(lsWhen(a)) || String(a.title).localeCompare(String(b.title)));
+}
+function lsRow(L){
+  const all = L.steps.flatMap(s => s.items), n = all.filter(x => lsDone(L)[x.id]).length, hold = lsStat(L) === 'hold';
+  const one = L.onePoint || ((L.cues || [])[0] || {}).text || '', src = L.channel || L.coach || '출처 미상';
+  return `<button class="lsrow ${hold ? 'hold' : ''}" data-lsopen="${esc(L.id)}"><span class="lsrt"><b>${lsPin(L) ? '📌 ' : ''}${esc(L.title)}</b>${one ? `<span class="lsr1">${esc(one)}</span>` : ''}<span class="lsr2">${esc(src)}${L.symptom === 'other' ? ' · 기타' : ''}${all.length ? ` · 진도 ${n}/${all.length}` : ''}</span></span><span class="lsbadge ${hold ? 'hold' : ''}">${hold ? '보류' : '적용중'}</span></button>`;
+}
 function lessonsBlock(){
-  const ls = lessonsAll(), here = ls.filter(L => L.symptom === drSel), other = ls.filter(L => L.symptom === 'other');
-  return `<div class="row" style="margin:0 0 10px"><button class="btn sm" data-lsimp="1">📺 레슨 붙여넣기</button><span class="faint">${DRILLS[drSel].name} 레슨 ${here.length}개${other.length ? ` · 기타 ${other.length}개` : ''}</span></div>`
-    + here.map(L => lessonCard(L, { open: here.length === 1 })).join('') + other.map(L => lessonCard(L, {})).join('');
+  const ls = lsHere(), shown = LsMore ? ls : ls.slice(0, LS_FIRST), rest = ls.length - shown.length;
+  return `<div class="card"><div class="row" style="margin:0 0 10px;align-items:center"><button class="btn sm" data-lsimp="1">📺 레슨 붙여넣기</button><span class="faint">${esc(DRILLS[drSel].name)}·기타 레슨 ${ls.length}개</span></div>`
+    + (ls.length ? shown.map(lsRow).join('') : `<p class="hint">아직 레슨이 없어요. 유튜브 레슨을 Gemini로 정리해 [📺 레슨 붙여넣기]로 넣어 보세요.</p>`)
+    + (rest > 0 ? `<button class="btn sm lsmore" data-lsmore="1">더보기 (${rest}개 더)</button>` : LsMore && ls.length > LS_FIRST ? `<button class="btn sm lsmore" data-lsmore="0">접기</button>` : '')
+    + `</div>`;
+}
+function lsSetMeta(L, patch){ // 선택 칸만 고침(내용은 그대로). 기본 레슨은 사본을 만들어 저장
+  const list = (CFG.lessons || []).slice(), i = list.findIndex(x => x && x.id === L.id);
+  const base = i >= 0 ? list[i] : JSON.parse(JSON.stringify(L)), nx = Object.assign({}, base, patch);
+  if (i >= 0) list[i] = nx; else list.push(nx);
+  setCfg('lessons', list);
+}
+function lsSheetHtml(L){
+  const st = lsStat(L), v = (L.videos || [])[0];
+  return `<div class="lsshd"><div class="t"><b>${lsPin(L) ? '📌 ' : ''}${esc(L.title)}</b><button class="lsx" data-lsx="1" aria-label="닫기">✕</button></div>
+    <div class="seg"><button class="${st === 'active' ? 'on' : ''}" data-lsst="active">적용중</button><button class="${st === 'hold' ? 'on' : ''}" data-lsst="hold">보류</button></div>
+    <div class="row">${v ? `<a class="btn sm" href="${ytUrl(v.vid)}" target="_blank" rel="noopener">▶ 유튜브(새 탭)</a>` : ''}<button class="btn sm" data-lspin="1">${lsPin(L) ? '📌 고정 풀기' : '📌 맨 위 고정'}</button>${lsBuiltin(L) ? '<span class="faint">기본 레슨은 지우지 않고 보류로 내려요</span>' : `<button class="btn sm" data-lsdel="${esc(L.id)}">🗑 삭제</button>`}</div></div>`
+    + lessonCard(L, { sheet: true });
+}
+function lsOpenSheet(id){
+  const L = lsFind(id); if (!L) return;
+  LsSheet = id; openSheet(lsSheetHtml(L), 'lsm');
+}
+function lsRefreshSheet(){ // 시트 안에서 체크·상태를 바꾸면 스크롤 위치 그대로 다시 그림
+  const sh = $('sheet'); if (!LsSheet || !sh.classList.contains('lsm') || !sh.classList.contains('on')) return;
+  const L = lsFind(LsSheet); if (!L) { closeSheet(); return; }
+  const y = sh.scrollTop; sh.innerHTML = lsSheetHtml(L); sh.scrollTop = y;
 }
 function lsLessonJson(L){ const o = JSON.parse(JSON.stringify(L)); o.videos.forEach(v => delete v.lenSec); delete o.builtin; if (o.id === 'lyj') o.id = L.srcId || o.id; return JSON.stringify(o, null, 2); }
 async function copyTxt(t, msg){
@@ -2413,21 +2469,29 @@ function lsCheck(){
 }
 function lsSave(){
   const L = LsDraft; if (!L) return;
-  const list = (CFG.lessons || []).filter(x => x.id !== L.id);
-  if (lessonsAll().some(x => x.id === L.id) && !confirm('같은 영상 레슨을 새 내용으로 바꿀까요? (단계 진도·확인 표시는 그대로)')) return;
+  const list = (CFG.lessons || []).filter(x => x.id !== L.id), old = lsFind(L.id);
+  if (old && !confirm('같은 영상 레슨을 새 내용으로 바꿀까요? (단계 진도·확인 표시·적용중/보류는 그대로)')) return;
+  if (old) { if (old.status) L.status = old.status; if (old.pinned) L.pinned = true; if (old.builtin) { L.builtin = true; L.srcId = old.srcId; } }
   setCfg('lessons', list.concat([L]));
   LsDraft = null; $('ls-txt').value = ''; $('ls-prev').innerHTML = ''; $('ls-imp').hidden = true;
-  if (L.symptom !== 'other') drSel = L.symptom; LsOpen[L.id] = true; renderDrills();
-  toast(`레슨 저장: ${SYM_NAME[L.symptom]} 칩`);
-  setTimeout(() => { const e = document.getElementById(lsDom(L.id)); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  if (L.symptom !== 'other') drSel = L.symptom; drView = 'lesson'; renderDrills(); renderActionBar();
+  toast(`레슨 저장: ${SYM_NAME[L.symptom]} 칩 · 레슨 ${lsHere().length}개`);
+  lsOpenSheet(L.id);
 }
 function lsAct(e){
-  const b = e.target.closest('[data-lsimp],[data-lsgo],[data-lsok],[data-lsdel],[data-lscopy]'); if (!b) return;
+  const b = e.target.closest('[data-lsimp],[data-lsgo],[data-lsok],[data-lsdel],[data-lscopy],[data-lsopen],[data-lsmore],[data-lsx],[data-lsst],[data-lspin]'); if (!b) return;
+  if (b.dataset.lsopen) { lsOpenSheet(b.dataset.lsopen); return; }
+  if (b.dataset.lsmore) { LsMore = b.dataset.lsmore === '1'; renderDrills(); return; }
+  if (b.dataset.lsx) { closeSheet(); return; }
+  if (b.dataset.lsst || b.dataset.lspin) { const L = lsFind(LsSheet); if (!L) return;
+    if (b.dataset.lsst) { if (b.dataset.lsst === lsStat(L)) return; lsSetMeta(L, { status: b.dataset.lsst }); toast(b.dataset.lsst === 'hold' ? '보류 — 목록 맨 아래로' : '적용중으로 바꿨어요'); }
+    else lsSetMeta(L, { pinned: !lsPin(L) });
+    renderDrills(); lsRefreshSheet(); return; }
   if (b.dataset.lsimp) { const p = $('ls-imp'); p.hidden = !p.hidden; if (!p.hidden) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (b.dataset.lsgo) { e.preventDefault(); const t = document.getElementById(b.dataset.lsgo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const L = lsFind(b.dataset.lsok || b.dataset.lsdel || b.dataset.lscopy); if (!L) return;
-  if (b.dataset.lsok) { if (!confirm('영상 버튼과 구간 시각을 눌러 보고 내용이 맞았나요?')) return; const o = Object.assign({}, CFG.lessonOk || {}); o[L.id] = new Date().toISOString().slice(0, 10); setCfg('lessonOk', o); renderDrills(); }
-  else if (b.dataset.lsdel) { if (!confirm(`'${L.title}' 레슨을 지울까요? (진도 기록도 같이 지워져요)`)) return; setCfg('lessons', (CFG.lessons || []).filter(x => x.id !== L.id)); const d = Object.assign({}, CFG.lessonDone || {}); delete d[L.id]; setCfg('lessonDone', d); renderDrills(); toast('지웠어요'); }
+  if (b.dataset.lsok) { if (!confirm('영상 버튼과 구간 시각을 눌러 보고 내용이 맞았나요?')) return; const o = Object.assign({}, CFG.lessonOk || {}); o[L.id] = new Date().toISOString().slice(0, 10); setCfg('lessonOk', o); renderDrills(); lsRefreshSheet(); }
+  else if (b.dataset.lsdel) { if (lsBuiltin(L)) return; if (!confirm(`'${L.title}' 레슨을 지울까요? (진도 기록도 같이 지워져요)`)) return; if (LsSheet === L.id) closeSheet(); setCfg('lessons', (CFG.lessons || []).filter(x => x.id !== L.id)); const d = Object.assign({}, CFG.lessonDone || {}); delete d[L.id]; setCfg('lessonDone', d); renderDrills(); toast('지웠어요'); }
   else if (b.dataset.lscopy) copyTxt(lsLessonJson(L), 'JSON 복사함 — Claude에게 붙여넣고 "기존 드릴과 비교·연습 순서 붙여줘"');
 }
 function lsChange(e){
@@ -2436,7 +2500,7 @@ function lsChange(e){
   const t = new Date().toISOString().slice(0, 10);
   if (a) { const d = Object.assign({}, lsDone(L)); if (a.checked) d[item] = t; else delete d[item]; lsSetDone(L, d); }
   else { const ck = loadJ(K.chk, {}), k = lsChkKey(L); ck[t] = ck[t] || {}; const st = new Set((ck[t][k] || []).map(String)); b.checked ? st.add(item) : st.delete(item); ck[t][k] = [...st]; Object.keys(ck).sort().slice(0, -14).forEach(x => delete ck[x]); saveJ(K.chk, ck); }
-  renderDrills();
+  renderDrills(); lsRefreshSheet();
 }
 
 /* ===== 2. 드릴 카드 ===== */
@@ -2446,8 +2510,11 @@ function renderDrills(){
   $('dr-chips').innerHTML = Object.keys(DRILLS).map(k => `<button class="chip ${k === drSel ? 'on' : ''}" data-dr="${k}">${DRILLS[k].icon} ${DRILLS[k].name}</button>`).join('');
   const d = DRILLS[drSel], ck = loadJ(K.chk, {}), today = new Date().toISOString().slice(0, 10), mine = (ck[today] || {})[drSel] || [];
   const keys = kyLive().filter(x => x.symptom === drSel).slice(0, 3);
-  const st = Timer.st;
-  $('dr-body').innerHTML = (drSel === 'casting' ? cdDrillCard() : '') + lessonsBlock() + `<div class="card dcard">
+  const st = Timer.st, nLs = lsHere().length;
+  $('dr-seg').innerHTML = `<button class="${drView === 'drill' ? 'on' : ''}" data-drv="drill">드릴</button><button class="${drView === 'lesson' ? 'on' : ''}" data-drv="lesson">레슨 ${nLs}</button>`;
+  if (drView === 'lesson') { $('dr-body').innerHTML = lessonsBlock(); return; }
+  $('ls-imp').hidden = true;
+  $('dr-body').innerHTML = (drSel === 'casting' ? cdDrillCard() : '') + `<div class="card dcard">
     <h3>${d.icon} ${d.name}</h3>
     <div class="vs"><div class="look"><b>보이는 결과(모양)</b>${esc(d.look)}</div><div class="feel"><b>느껴야 할 원리(감각)</b>${esc(d.feel)}</div></div>
     <div class="hint">15자 팁</div><div class="tip">“${esc(d.tip)}”</div>
@@ -3174,7 +3241,7 @@ function bind(){
   $('ai-run').onclick = () => runAi(false);
   $('ai-run-bad').onclick = () => runAi(true);
   $('ai-payload-btn').onclick = showPayload;
-  $('go-drill').onclick = () => { const r = Det.rec, c = judgeOf(r), ok = r.ai && DRILLS[r.ai.res.symptom] && GC.consistency(r.ai.res.symptom, c).state !== 'hold'; drSel = ok ? r.ai.res.symptom : ((c[0] || {}).id || 'casting'); setTab('dr'); };
+  $('go-drill').onclick = () => { const r = Det.rec, c = judgeOf(r), ok = r.ai && DRILLS[r.ai.res.symptom] && GC.consistency(r.ai.res.symptom, c).state !== 'hold'; drSel = ok ? r.ai.res.symptom : ((c[0] || {}).id || 'casting'); drView = 'drill'; setTab('dr'); };
   $('go-memo').onclick = memoFromAnalysis;
   $('an-reanalyze').onclick = () => analyze(Det.rec);
   $('an-reanalyze-top').onclick = () => analyze(Det.rec);
@@ -3184,7 +3251,10 @@ function bind(){
   $('cmp-seg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { Cmp.mode = b.dataset.m; renderCompare(); } };
   $('ov-alpha').oninput = drawOverlay; $('ov-align').onchange = drawOverlay;
   $('ov-phases').onclick = e => { const b = e.target.closest('[data-ovph]'); if (b) { Cmp.phase = b.dataset.ovph; renderCompare(); } };
-  $('dr-chips').onclick = e => { const b = e.target.closest('[data-dr]'); if (b) { drSel = b.dataset.dr; renderDrills(); } };
+  $('dr-chips').onclick = e => { const b = e.target.closest('[data-dr]'); if (b) { drSel = b.dataset.dr; LsMore = false; renderDrills(); } };
+  $('dr-seg').onclick = e => { const b = e.target.closest('[data-drv]'); if (b && b.dataset.drv !== drView) { drView = b.dataset.drv; LsMore = false; renderDrills(); renderActionBar(); window.scrollTo({ top: 0 }); } };
+  $('sheet').addEventListener('change', e => { if ($('sheet').classList.contains('lsm')) lsChange(e); }); // 레슨 상세 시트 안 체크
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('sheet').classList.contains('on')) closeSheet(); });
   $('dr-body').addEventListener('click', e => { const b = e.target.closest('[data-cd]'); if (b) { cdSel = b.dataset.cd; renderDrills(); } });
   document.addEventListener('click', e => { const b = e.target.closest('[data-cdnav]'); if (!b) return; const [id, a] = b.dataset.cdnav.split('|'); cdNav(id, a); });
   $('dr-body').addEventListener('change', lsChange); // 2026-12-06-t 레슨 카드: 단계 진도(계속 유지·백업) / 자가 점검(오늘만)
