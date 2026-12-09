@@ -257,7 +257,8 @@ const GC = (() => {
     m = m || {}; ball = ball || {};
     const c = [];
     const add = (id, score, why) => { if (score > 0) c.push({ id, score: +score.toFixed(2), why }); };
-    if (isNum(m.castLoss)) add('casting', (m.castLoss - 15) / 15, `톱→P6 팔-샤프트 각이 ${m.castLoss.toFixed(0)}° 풀림(임시 기준 15°)`);
+    // [2026-12-09] 캐스팅은 castReport 원인(castSig)으로만 판정 — 정희님 결정: 톱→P6 풀린 각(castLoss)은 정면 원근 때문에 판정에 안 씀(숫자는 참고 표시만)
+    if (m.castSig && isNum(m.castSig.score)) add('casting', m.castSig.score, m.castSig.why || '캐스팅 진단');
     if (isNum(ball.sideSpin)) add('slice', (ball.sideSpin - 500) / 500, `사이드스핀 R${ball.sideSpin.toFixed(0)}rpm(기준 500)`);
     if (isNum(ball.faceOpen)) add('slice', (ball.faceOpen - 3) / 3, `페이스 ${ball.faceOpen.toFixed(1)}° 열림(기준 3°)`);
     // 아래 기준값(4·5·12cm)은 시연용 가정값 — 광각·2D라 실제 영상이 10개 이상 모이면 다시 맞춘다
@@ -285,6 +286,16 @@ const GC = (() => {
     map.forEach((x, id) => { if (x.del && (!del[id] || x.del > del[id])) del[id] = x.del; if (del[id] && String(del[id]) >= String(x.u || '')) return; out.push(x); });
     return { items: out, del };
   }
+  // 예전 백업으로 되돌리기(2026-12-09): 합치기가 아니라 '그때 상태로'. 다음 백업·다른 기기와 합쳐도 되돌린 상태가 이기도록
+  // 예전 항목은 u = now, 지금만 있는 항목은 del = now(지움 표시). 예전 지움 표시는 그대로 두되 되살린 id는 뺌.
+  function restoreItems(cur, old, now){
+    const keep = new Map(); ((old && old.items) || []).forEach(x => { if (x && x.id && !x.del) keep.set(x.id, Object.assign({}, x, { u: now })); });
+    const del = Object.assign({}, (old && old.del) || {}, (cur && cur.del) || {});
+    keep.forEach((x, id) => { delete del[id]; });
+    ((cur && cur.items) || []).forEach(x => { if (x && x.id && !keep.has(x.id)) del[x.id] = now; });
+    return { items: [...keep.values()], del };
+  }
+  function restoreCfg(old, now){ const o = Object.assign({}, old || {}), u = {}; Object.keys(o).forEach(k => { if (k !== 'uMap') u[k] = now; }); o.uMap = u; return o; }
   // 설정 병합(마이라이프 cfg 방식): 키별 수정시각(uMap)이 최신인 값
   function mergeCfg(local, remote){
     const L = local || {}, R = remote || {}, out = Object.assign({}, L), uL = L.uMap || {}, uR = R.uMap || {}, uMap = Object.assign({}, uL);
@@ -388,6 +399,11 @@ const GC = (() => {
     else if (cause && cause.id === 'flip') next = `임팩트 손 ${m.impHand.toFixed(2)} → ${Math.min(T.impHand[0], m.impHand + 0.05).toFixed(2)}`;
     return { items, cause, known, next, T };
   }
+  // [2026-12-09] 캐스팅 판정 신호(진단 카드·가이드 신호등·AI 일치 판정이 같은 값을 씀). 원인 🔴 = 1(뚜렷), 🟡 = 0.25(약함), 원인 없음 = null
+  function castSig(rep){
+    if (!rep || !rep.cause) return null; const c = rep.cause;
+    return { id: c.id, mild: !!c.mild, score: c.mild ? 0.25 : 1, light: c.mild ? 'y' : 'r', why: c.why };
+  }
   function repeatFactor(rows){
     let pairs = 0, same = 0;
     for (let i = 1; i < (rows || []).length; i++) { const a = rows[i], b = rows[i - 1]; if (!a || !b) continue; pairs++;
@@ -467,7 +483,7 @@ const GC = (() => {
     if (noSrc) warns.push(`근거 시각이 없는 항목 ${noSrc}개 — 카드에 '시각 모름'으로 보여요.`);
     return { errors, warns, lesson: errors.length ? null : lesson };
   }
-  return { LM, castNums, castReport, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView, lessonText, normLesson, ytId };
+  return { restoreItems, restoreCfg, LM, castNums, castReport, castSig, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView, lessonText, normLesson, ytId };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;

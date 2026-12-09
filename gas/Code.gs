@@ -5,24 +5,27 @@
  *  1) coach    : 앱이 보낸 키프레임 6장(JPEG) + 측정값 → Gemini → 코칭 JSON {symptom, cause[3], key, drill, confidence}
  *  2) readBall : 연습장 결과 스크린샷(QED·GDR) → Gemini → 볼 데이터 숫자 JSON
  *  3) syncUp / syncDown : 측정값·스윙 키 메모·설정 백업을 시트 '스윙노트 백업'에 4만 자씩 나눠 저장 / 읽기
+ *     syncList            : 백업 3세대(지금 · 이전1 · 이전2) 시각·크기 목록. 올릴 때마다 지금 → 이전1 → 이전2로 밀림(내용이 같으면 안 밂)
  *  4) ping     : 연결 확인(서버 버전·모델·키 유무만, 키 값은 절대 안 돌려줌)
  *
  * 비밀값은 코드에 쓰지 않는다 — 프로젝트 설정 → 스크립트 속성:
  *  GEMINI_API_KEY (필수)  : Google AI Studio에서 만든 키
- *  APP_TOKEN      (권장)  : 앱 설정의 '앱 비밀번호'와 같은 아무 문자열. 넣으면 이 값이 맞는 요청만 받는다(주소가 새어도 남이 못 씀)
+ *  APP_TOKEN      (선택)  : 앱 설정의 '앱 비밀번호'와 같은 아무 문자열. 넣으면 이 값이 맞는 요청만 받는다. 정희님 결정(2026-12-09): 안 씀(수용된 위험 — 주소가 새면 남이 AI·백업을 쓸 수 있음)
  *  GEMINI_MODEL   (선택)  : 기본 gemini-3.6-flash
  *  SHEET_ID       (선택)  : 백업 시트 ID. 비우면 이 스크립트가 붙어 있는 시트(확장 프로그램 → Apps Script로 만든 경우)
  *
  * 변경 기록
+ *  2026-12-09a 백업 3세대 보관('스윙노트 백업' → '(이전1)' → '(이전2)', 같은 내용이면 안 밂) · syncList · syncDown에 gen(0~2) · 불러오기도 잠금 (스윙노트 2026-12-09-v와 짝)
  *  2026-12-06d 앱 가이드 모드 추가에 맞춰 버전만 올림. 동작 변경 없음 (스윙노트 2026-12-06-g와 짝)
  *  2026-12-06c 배포기 자동 반영 첫 시험(버전만 올림). 동작 변경 없음 (스윙노트 2026-12-06-f와 짝)
  *  2026-12-06b CODE_VERSION 추가(Claude 배포기 자동 배포·PR 자동 검사용). 동작 변경 없음 (스윙노트 2026-12-06-e와 짝)
  *  2026-12-06  처음 작성 (스윙노트 2026-12-06-d와 짝)
  */
-var CODE_VERSION = '2026-12-06d'; // 배포기·PR 검사가 읽는 서버 버전(고칠 때마다 올림)
+var CODE_VERSION = '2026-12-09a'; // 배포기·PR 검사가 읽는 서버 버전(고칠 때마다 올림)
 var SERVER_VERSION = CODE_VERSION;
 var DEFAULT_MODEL = 'gemini-3.6-flash';
 var SHEET_NAME = '스윙노트 백업';
+var GEN_NAMES = [SHEET_NAME, SHEET_NAME + '(이전1)', SHEET_NAME + '(이전2)']; // 0 = 지금, 1·2 = 예전
 var CHUNK = 40000; // 시트 한 칸 5만 자 한도보다 작게
 var SYMPTOMS = ['casting', 'slice', 'fat', 'top', 'shank'];
 var BALL_FIELDS = {
@@ -46,7 +49,8 @@ function doPost(e) {
       case 'coach': return json_(coach_(req.payload));
       case 'readBall': return json_(readBall_(req));
       case 'syncUp': return json_(syncUp_(req.data));
-      case 'syncDown': return json_(syncDown_());
+      case 'syncDown': return json_(syncDown_(req.gen));
+      case 'syncList': return json_(syncList_());
       default: return json_({ ok: false, error: '모르는 요청: ' + req.action });
     }
   } catch (err) {
@@ -126,11 +130,34 @@ function readBall_(req) {
 }
 
 /* ===== 백업: A1 = 저장 시각, B1 = 조각 수, A2부터 '#번호|' + 4만 자 조각 ===== */
-function sheet_() {
+function book_() {
   var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('백업 시트를 찾지 못했어요(시트에서 확장 프로그램 → Apps Script로 만들거나 SHEET_ID를 넣어 주세요)');
-  return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  return ss;
+}
+function sheet_(gen) { var ss = book_(), name = GEN_NAMES[gen || 0]; return ss.getSheetByName(name) || ss.insertSheet(name); }
+function gen_(g) { g = Number(g) || 0; if (g < 0 || g > 2 || g !== Math.floor(g)) throw new Error('백업 세대는 0~2만 있어요'); return g; }
+/** 한 탭의 백업 칸(A1 시각·B1 조각 수·A2부터 조각)을 그대로 읽기 → {at, rows} (비었으면 rows 0개) */
+function readRaw_(sh) {
+  var n = Number(sh.getRange('B1').getValue()) || 0;
+  return { at: String(sh.getRange('A1').getValue() || ''), rows: n ? sh.getRange(2, 1, n, 1).getValues() : [] };
+}
+function writeRaw_(sh, at, rows) {
+  sh.getRange('A:B').clearContent();
+  if (!rows.length) return;
+  sh.getRange('A1').setNumberFormat('@'); // 시각 글자가 날짜로 바뀌지 않게
+  sh.getRange(1, 1, 1, 2).setValues([[at, rows.length]]);
+  sh.getRange(2, 1, rows.length, 1).setValues(rows);
+}
+function joinRows_(rows) {
+  var s = '';
+  for (var i = 0; i < rows.length; i++) {
+    var v = String(rows[i][0]), m = /^#(\d+)\|/.exec(v);
+    if (!m || Number(m[1]) !== i + 1) throw new Error('백업 조각 ' + (i + 1) + '번이 깨졌어요');
+    s += v.slice(m[0].length);
+  }
+  return s;
 }
 function syncUp_(data) {
   if (!data || data.app !== 'swingnote') throw new Error('스윙노트 백업 데이터가 아니에요');
@@ -138,23 +165,34 @@ function syncUp_(data) {
   for (var i = 0; i < s.length; i += CHUNK) chunks.push(['#' + (chunks.length + 1) + '|' + s.slice(i, i + CHUNK)]);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var sh = sheet_(), at = new Date().toISOString();
-    sh.getRange('A:B').clearContent();
-    sh.getRange('A1').setNumberFormat('@'); // 시각 글자가 날짜로 바뀌지 않게
-    sh.getRange(1, 1, 1, 2).setValues([[at, chunks.length]]);
-    sh.getRange(2, 1, chunks.length, 1).setValues(chunks);
+    var sh = sheet_(0), at = new Date().toISOString(), cur = readRaw_(sh), same = false, rotated = false;
+    try { same = cur.rows.length > 0 && joinRows_(cur.rows) === s; } catch (e) { same = false; }
+    // 3세대: 지금 것을 이전1로, 이전1을 이전2로 먼저 옮긴 뒤 새 것을 씀(쓰다 멈춰도 이전1에 바로 전 백업이 남음)
+    if (cur.rows.length && !same) {
+      var p1 = sheet_(1), p2 = sheet_(2), old1 = readRaw_(p1);
+      writeRaw_(p2, old1.at, old1.rows);
+      writeRaw_(p1, cur.at, cur.rows);
+      rotated = true;
+    }
+    writeRaw_(sh, at, chunks);
     SpreadsheetApp.flush();
-    return { ok: true, at: at, chunks: chunks.length, chars: s.length };
+    return { ok: true, at: at, chunks: chunks.length, chars: s.length, rotated: rotated };
   } finally { lock.releaseLock(); }
 }
-function syncDown_() {
-  var sh = sheet_(), n = Number(sh.getRange('B1').getValue()) || 0;
-  if (!n) return { ok: true, data: null };
-  var vals = sh.getRange(2, 1, n, 1).getValues(), s = '';
-  for (var i = 0; i < n; i++) {
-    var v = String(vals[i][0]), m = /^#(\d+)\|/.exec(v);
-    if (!m || Number(m[1]) !== i + 1) throw new Error('백업 조각 ' + (i + 1) + '번이 깨졌어요');
-    s += v.slice(m[0].length);
-  }
-  return { ok: true, at: String(sh.getRange('A1').getValue()), data: JSON.parse(s) };
+function syncDown_(gen) {
+  var g = gen_(gen), lock = LockService.getScriptLock(); lock.waitLock(20000); // 올리는 도중(지운 직후)에 읽지 않게
+  try {
+    var raw = readRaw_(sheet_(g));
+    if (!raw.rows.length) return { ok: true, gen: g, data: null };
+    return { ok: true, gen: g, at: raw.at, data: JSON.parse(joinRows_(raw.rows)) };
+  } finally { lock.releaseLock(); }
 }
+function syncList_() {
+  var ss = book_(), out = [];
+  for (var g = 0; g < GEN_NAMES.length; g++) {
+    var sh = ss.getSheetByName(GEN_NAMES[g]), raw = sh ? readRaw_(sh) : { at: '', rows: [] };
+    out.push({ gen: g, at: raw.at, chunks: raw.rows.length });
+  }
+  return { ok: true, list: out };
+}
+

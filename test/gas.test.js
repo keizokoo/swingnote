@@ -3,24 +3,26 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'gas', 'Code.gs'), 'utf8');
 let pass = 0, fail = 0; const ok = (name, c, extra) => { c ? pass++ : fail++; console.log((c ? '✅ ' : '❌ ') + name + (extra ? ' — ' + extra : '')); };
 function env(props, geminiReply){
-  const cells = {}; const calls = [];
+  const sheets = {}; const calls = [];
+  const mkSheet = () => { const cells = {};
   const range = (a1, r, c, nr, nc) => ({
     setValues(v){ v.forEach((row, i) => row.forEach((x, j) => { cells[(r + i) + ',' + (c + j)] = x; })); },
     getValues(){ const o = []; for (let i = 0; i < nr; i++) { const row = []; for (let j = 0; j < nc; j++) row.push(cells[(r + i) + ',' + (c + j)] ?? ''); o.push(row); } return o; },
     getValue(){ return cells[r + ',' + c] ?? ''; }, clearContent(){ Object.keys(cells).forEach(k => delete cells[k]); }, setNumberFormat(){}
   });
-  const sh = { getRange(a, b, c, d){ if (typeof a === 'string') { if (a === 'A:B') return range(a, 1, 1, 0, 0); const col = a.charCodeAt(0) - 64, row = +a.slice(1); return range(a, row, col, 1, 1); } return range(null, a, b, c, d); } };
+  return { cells, getRange(a, b, c, d){ if (typeof a === 'string') { if (a === 'A:B') return range(a, 1, 1, 0, 0); const col = a.charCodeAt(0) - 64, row = +a.slice(1); return range(a, row, col, 1, 1); } if (!(c > 0)) throw new Error('행 수는 1 이상이어야 함'); return range(null, a, b, c, d); } }; };
+  const book = { getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = mkSheet()) };
   const ctx = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ text: t }) }) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => sh, insertSheet: () => sh }), openById: () => null, flush(){} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => book, openById: () => null, flush(){} },
     LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
     UrlFetchApp: { fetch(url, o){ calls.push({ url, o }); const r = typeof geminiReply === 'function' ? geminiReply(url, o) : geminiReply; return { getResponseCode: () => r.code || 200, getContentText: () => JSON.stringify(r.body) }; } },
     console
   };
   vm.createContext(ctx); vm.runInContext(src, ctx);
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).text);
-  return { post, calls, cells };
+  return { post, calls, sheets, get cells(){ return Object.assign({}, ...Object.values(sheets).map(x => x.cells)); } };
 }
 const reply = text => ({ body: { candidates: [{ content: { parts: [{ text }] } }] } });
 const img = { phase: 'top', frame: 70, jpegBase64: 'AAAA' };
@@ -59,4 +61,19 @@ const img = { phase: 'top', frame: 70, jpegBase64: 'AAAA' };
   E.post({ action: 'syncUp', data: { app: 'swingnote', analyses: { items: [], del: {} } } });
   ok('다시 작게 올리면 옛 조각 안 남음', E.post({ action: 'syncDown' }).data.analyses.items.length === 0);
   ok('다른 앱 데이터는 거절', E.post({ action: 'syncUp', data: { app: 'x' } }).ok === false); }
+{ // 백업 3세대(2026-12-09a): 올릴 때마다 지금 → 이전1 → 이전2, 같은 내용이면 안 밂, 예전 세대 불러오기
+  const E = env({}, reply('{}')), d = n => ({ app: 'swingnote', analyses: { items: [{ id: 'a' + n, u: String(n) }], del: {} }, keys: { items: [], del: {} } });
+  const ids = g => { const r = E.post({ action: 'syncDown', gen: g }); return r.data ? r.data.analyses.items[0].id : null; };
+  ok('처음 올리면 밀 것 없음', E.post({ action: 'syncUp', data: d(1) }).rotated === false && ids(1) === null);
+  ok('같은 내용 다시 올리면 안 밂', E.post({ action: 'syncUp', data: d(1) }).rotated === false && ids(1) === null);
+  E.post({ action: 'syncUp', data: d(2) });
+  ok('두 번째 → 이전1 = 첫 백업', ids(0) === 'a2' && ids(1) === 'a1' && ids(2) === null);
+  E.post({ action: 'syncUp', data: d(3) }); E.post({ action: 'syncUp', data: d(4) });
+  ok('네 번째 → 4·3·2만 남고 가장 옛것(1)은 버림', ids(0) === 'a4' && ids(1) === 'a3' && ids(2) === 'a2', [ids(0), ids(1), ids(2)].join(','));
+  const big = { app: 'swingnote', analyses: { items: Array.from({ length: 900 }, (_, i) => ({ id: 'sw' + i, note: '한글'.repeat(50), u: '2026-12-06' })), del: {} }, keys: { items: [], del: {} } };
+  E.post({ action: 'syncUp', data: big }); E.post({ action: 'syncUp', data: d(5) });
+  ok('큰 백업도 이전 세대로 통째 이동(조각 왕복)', JSON.stringify(E.post({ action: 'syncDown', gen: 1 }).data) === JSON.stringify(big));
+  const L = E.post({ action: 'syncList' });
+  ok('syncList: 3세대 시각·조각 수', L.ok && L.list.length === 3 && L.list[0].chunks === 1 && L.list[1].chunks > 1 && L.list[2].chunks === 1, JSON.stringify(L.list.map(x => x.chunks)));
+  ok('없는 세대(3)는 거절', E.post({ action: 'syncDown', gen: 3 }).ok === false); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

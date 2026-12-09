@@ -31,10 +31,13 @@ near('머리 좌우 6.4px×50/144 = 2.222cm', hm.dxCm, 2.222); near('머리 아�
 near('캐스팅 90°→115° = +25°', GC.castingLoss(90, 115), 25);
 eq('캐스팅 한쪽 없으면 계산 안 함', isNaN(GC.castingLoss(90, null)), true);
 // 7) 증상 판정과 '판단 보류'
-const j = GC.judge({ castLoss: 25 }); eq('캐스팅 25° → 캐스팅 1순위', j[0].id, 'casting'); near('점수 (25−15)/15', j[0].score, 0.67);
+// [2026-12-09] 캐스팅은 castReport 원인(castSig)으로만: 🔴 = 1(뚜렷), 🟡 = 0.25(약함). 톱→P6 풀린 각(castLoss)만으로는 판정 안 함
+const sig145 = GC.castSig(GC.castReport({ tap_p6: { deg: 145 } }, { p6DegOk: true }));
+const j = GC.judge({ castLoss: 25, castSig: sig145 }); eq('P6 145°(🔴) → 캐스팅 1순위 · 점수 1', [j[0].id, j[0].score], ['casting', 1]);
+eq('castLoss 25°만 있고 진단 없음 → 캐스팅 판정 안 함', GC.judge({ castLoss: 25 }).length, 0);
 eq('AI=캐스팅 → 일치', GC.consistency('casting', j).state, 'ok');
 eq('AI=슬라이스 → 판단 보류', GC.consistency('slice', j).state, 'hold');
-eq('측정 근거 약함 → 참고만', GC.consistency('slice', GC.judge({ castLoss: 10 })).state, 'weak');
+eq('측정 근거 약함(🟡 0.25) → 참고만', GC.consistency('casting', GC.judge({ castSig: GC.castSig(GC.castReport({ tap_p6: { deg: 125 } }, { p6DegOk: true })) })).state, 'weak');
 eq('머리 7.5cm 올라감 → 탑볼 점수 (7.5−5)/5=0.5', GC.judge({ headDyCm: -7.5 })[0], { id: 'top', score: 0.5, why: '임팩트 때 머리 7.5cm 올라감(기준 5cm)' });
 eq('머리 4.5cm 올라감 → 기준(5cm) 미만이라 증상 없음', GC.judge({ headDyCm: -4.5 }).length, 0);
 eq('손 15.5cm 공 쪽 → 생크 점수 (15.5−12)/8=0.44(약함)', GC.judge({ handOutCm: 15.5 })[0].score, 0.44);
@@ -196,4 +199,17 @@ eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })
   eq('영상 주소가 없으면 저장 막음', GC.normLesson(Object.assign(base(), { videos: [{ title: 'a' }] })).lesson, null);
   eq('모르는 증상 → other', GC.normLesson(Object.assign(base(), { lesson: { symptom: 'putting' } })).lesson.symptom, 'other');
   eq('글 안 꺾쇠는 그대로 두고(화면에서 esc) 줄바꿈·제어문자는 공백', GC.normLesson(Object.assign(base(), { onePoint: '<b>a</b>\nb' })).lesson.onePoint, '<b>a</b> b'); }
+// 21) [2026-12-09] 캐스팅 경계값(P6 각 목표 110 이하 🟢 · 130 이하 🟡 · 넘으면 🔴 / P6 손 0.85 이상 🟢 · 0.7 이상 🟡) + castSig
+{ const st = (m, f, k) => GC.castReport(m, f).items.find(x => x.k === k).st, P = d => ({ tap_p6: { deg: d } }), F = { p6DegOk: true };
+  eq('P6 각 110 / 110.01 / 130 / 130.01 → g·y·y·r', [110, 110.01, 130, 130.01].map(d => st(P(d), F, 'p6Deg')), ['g', 'y', 'y', 'r']);
+  eq('P6 손 0.85 / 0.849 / 0.7 / 0.699 → g·y·y·r', [0.85, 0.849, 0.7, 0.699].map(v => st({ p6Hand: v }, { p6Ok: true }, 'p6Hand')), ['g', 'y', 'y', 'r']);
+  eq('castSig: 🔴 → 1·r / 🟡 → 0.25·y / 원인 없음 → null', [GC.castSig(GC.castReport(P(131), F)).score, GC.castSig(GC.castReport(P(131), F)).light, GC.castSig(GC.castReport(P(120), F)).score, GC.castSig(GC.castReport(P(120), F)).light, GC.castSig(GC.castReport(P(100), F))], [1, 'r', 0.25, 'y', null]); }
+// 22) [2026-12-09] 이전 백업으로 되돌리기: 예전 항목은 u=now로 되살리고, 지금만 있는 항목은 지움 표시(다음 합치기에서 안 돌아오게)
+{ const now = '2026-12-09T10:00:00Z', D = d => '2026-12-0' + d, cur = { items: [{ id: 'a', u: D(5), v: 2 }, { id: 'b', u: D(6) }], del: { x: D(3) } }, old = { items: [{ id: 'a', u: D(1), v: 1 }, { id: 'c', u: D(2) }], del: { c: D(1), y: D(1) } };
+  const r = GC.restoreItems(cur, old, now);
+  eq('되살린 항목 = 예전 값 + u=now', r.items.map(x => [x.id, x.v || 0, x.u]), [['a', 1, now], ['c', 0, now]]);
+  eq('지금만 있던 b는 지움 표시 · 되살린 c의 옛 지움 표시는 뺌 · 다른 표시는 유지', [r.del.b, 'c' in r.del, r.del.x, r.del.y], [now, false, D(3), D(1)]);
+  const m = GC.mergeById(r.items, cur.items, r.del, cur.del);
+  eq('되돌린 뒤 시트(지금)와 합쳐도 되돌린 상태가 이김', m.items.map(x => x.id + (x.u === now ? '=now' : '')).sort(), ['a=now', 'c=now']);
+  eq('설정 되돌리기: 모든 칸 수정시각 = now → 합치기에서 이김', GC.mergeCfg({ k: 9, uMap: { k: '2026-12-08' } }, GC.restoreCfg({ k: 1, uMap: { k: '1' } }, now)).k, 1); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);
