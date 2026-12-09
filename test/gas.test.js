@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'gas', 'Code.gs'), 'utf8');
 let pass = 0, fail = 0; const ok = (name, c, extra) => { c ? pass++ : fail++; console.log((c ? '✅ ' : '❌ ') + name + (extra ? ' — ' + extra : '')); };
 function env(props, geminiReply){
-  const sheets = {}; const calls = [];
+  const sheets = {}; const calls = []; const drive = fakeDrive();
   const mkSheet = () => { const cells = {};
   const range = (a1, r, c, nr, nc) => ({
     setValues(v){ v.forEach((row, i) => row.forEach((x, j) => { cells[(r + i) + ',' + (c + j)] = x; })); },
@@ -13,7 +13,8 @@ function env(props, geminiReply){
   return { cells, getRange(a, b, c, d){ if (typeof a === 'string') { if (a === 'A:B') return range(a, 1, 1, 0, 0); const col = a.charCodeAt(0) - 64, row = +a.slice(1); return range(a, row, col, 1, 1); } if (!(c > 0)) throw new Error('행 수는 1 이상이어야 함'); return range(null, a, b, c, d); } }; };
   const book = { getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = mkSheet()) };
   const ctx = {
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
+    DriveApp: drive.api, Utilities: { base64Decode: t => [...Buffer.from(t, 'base64')], base64Encode: b => Buffer.from(b).toString('base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ text: t }) }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => book, openById: () => null, flush(){} },
     LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
@@ -22,7 +23,19 @@ function env(props, geminiReply){
   };
   vm.createContext(ctx); vm.runInContext(src, ctx);
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).text);
-  return { post, calls, sheets, get cells(){ return Object.assign({}, ...Object.values(sheets).map(x => x.cells)); } };
+  return { post, calls, sheets, drive, get: () => JSON.parse(ctx.doGet({}).text), get cells(){ return Object.assign({}, ...Object.values(sheets).map(x => x.cells)); } };
+}
+// 가짜 드라이브: 폴더·파일(휴지통 표시 포함). 반복자는 Apps Script처럼 hasNext/next
+function fakeDrive(){
+  let seq = 0; const all = {}, iter = a => { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
+  const mkFile = (blob, parent) => { const f = { id: 'f' + (++seq), parent, trashed: false, blob, getName: () => blob.name, getSize: () => blob.bytes.length, getMimeType: () => blob.type, setTrashed(v){ f.trashed = v; },
+    getBlob: () => ({ getBytes: () => blob.bytes, getContentType: () => blob.type }) }; all[f.id] = f; return f; };
+  const mkFolder = (name, parent) => { const d = { id: 'd' + (++seq), name, parent, kids: [], files: [], getName: () => name, getId: () => d.id,
+    getFoldersByName: n => iter(d.kids.filter(x => x.name === n)), createFolder: n => { const k = mkFolder(n, d); d.kids.push(k); return k; },
+    getFiles: () => iter(d.files.filter(x => !x.trashed)), getFilesByName: n => iter(d.files.filter(x => !x.trashed && x.getName() === n)),
+    createFile: b => { const f = mkFile(b, d); d.files.push(f); return f; } }; all[d.id] = d; return d; };
+  const root = mkFolder('내 드라이브', null);
+  return { root, all, api: { getFolderById: id => { if (!all[id] || !all[id].kids) throw new Error('없음'); return all[id]; }, getFoldersByName: n => root.getFoldersByName(n), createFolder: n => root.createFolder(n) } };
 }
 const reply = text => ({ body: { candidates: [{ content: { parts: [{ text }] } }] } });
 const img = { phase: 'top', frame: 70, jpegBase64: 'AAAA' };
@@ -76,4 +89,24 @@ const img = { phase: 'top', frame: 70, jpegBase64: 'AAAA' };
   const L = E.post({ action: 'syncList' });
   ok('syncList: 3세대 시각·조각 수', L.ok && L.list.length === 3 && L.list[0].chunks === 1 && L.list[1].chunks > 1 && L.list[2].chunks === 1, JSON.stringify(L.list.map(x => x.chunks)));
   ok('없는 세대(3)는 거절', E.post({ action: 'syncDown', gen: 3 }).ok === false); }
+{ // 원본 드라이브 보관(2026-12-10a): 조각 올리기·목록·받기 왕복, 다시 올리면 옛 조각 교체, 잘못된 값 거절
+  const props = {}, E = env(props, reply('{}')), b64 = (n, c) => Buffer.alloc(n, c).toString('base64');
+  ok('웹앱 주소를 열면 드라이브 폴더 준비', /스윙노트 원본 폴더 준비됨/.test(E.get().drive) && !!props.DRIVE_FOLDER_ID, E.get().drive);
+  const up = (part, total, c, kind) => E.post({ action: 'driveUp', rid: 'sw1', kind: kind || 'video', part, total, mime: 'video/mp4', b64: b64(1000, c) });
+  ok('조각 1/3 올림', up(1, 3, 1).ok && up(2, 3, 2).ok);
+  ok('다 안 올라가면 complete 아님', E.post({ action: 'driveList', rid: 'sw1' }).kinds.video.complete === false);
+  up(3, 3, 3); const L = E.post({ action: 'driveList', rid: 'sw1' }).kinds.video;
+  ok('3조각 다 올리면 complete · 크기·mime', L.complete && L.size === 3000 && L.mime === 'video/mp4' && L.parts.join() === '1,2,3', JSON.stringify(L));
+  const g = E.post({ action: 'driveGet', rid: 'sw1', kind: 'video', part: 2, total: 3 });
+  ok('조각 받기 = 올린 바이트 그대로', g.ok && Buffer.from(g.b64, 'base64').equals(Buffer.alloc(1000, 2)) && g.mime === 'video/mp4');
+  up(1, 2, 9); up(2, 2, 8); const L2 = E.post({ action: 'driveList', rid: 'sw1' }).kinds.video;
+  ok('다시 올리면(조각 수 달라도) 옛 조각은 휴지통 → 새 것만', L2.total === 2 && L2.complete && L2.size === 2000, JSON.stringify(L2));
+  E.post({ action: 'driveUp', rid: 'sw1', kind: 'poses', part: 1, total: 1, mime: 'application/json', b64: b64(10, 5) });
+  ok('종류별로 따로(영상 그대로)', E.post({ action: 'driveList', rid: 'sw1' }).kinds.video.complete && E.post({ action: 'driveList', rid: 'sw1' }).kinds.poses.complete);
+  ok('없는 기록 목록 = 비어 있음', JSON.stringify(E.post({ action: 'driveList', rid: 'nope' }).kinds) === '{}');
+  ok('이상한 기록 id·종류·조각 번호는 거절', [E.post({ action: 'driveUp', rid: '../x', kind: 'video', part: 1, total: 1, b64: b64(5, 1) }), E.post({ action: 'driveUp', rid: 'sw1', kind: 'exe', part: 1, total: 1, b64: b64(5, 1) }), E.post({ action: 'driveUp', rid: 'sw1', kind: 'video', part: 3, total: 2, b64: b64(5, 1) }), E.post({ action: 'driveUp', rid: 'sw1', kind: 'video', part: 1, total: 1, b64: '' })].every(r => r.ok === false));
+  ok('6MB 넘는 조각 거절', E.post({ action: 'driveUp', rid: 'sw1', kind: 'video', part: 1, total: 1, b64: b64(6 * 1024 * 1024 + 1, 1) }).ok === false);
+  ok('없는 조각 받기 → 알기 쉬운 오류', /조각이 없어요/.test(E.post({ action: 'driveGet', rid: 'sw1', kind: 'ball', part: 1, total: 1 }).error || ''));
+  const old = props.DRIVE_FOLDER_ID; delete E.drive.all[old]; E.drive.root.kids = E.drive.root.kids.filter(x => x.id !== old);
+  ok('보관 폴더가 지워졌으면 새로 만듦(목록은 빈 것)', E.post({ action: 'driveList', rid: 'sw1' }).ok && props.DRIVE_FOLDER_ID !== old); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

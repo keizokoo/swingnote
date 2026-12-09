@@ -575,6 +575,18 @@ input[type=range]{width:100%;height:36px}
       <div class="hint" id="st-srv-msg"></div>
       <p class="hint">백업: 측정값·스윙 키 메모·설정만 시트 '스윙노트 백업'에 4만 자씩 나눠 저장(영상·사진은 기기에만). 불러오기는 덮어쓰지 않고 <b>id + 수정시각 + 삭제표시</b>로 합쳐요. 시트는 <b>최근 백업 3벌</b>(지금·이전1·이전2)을 보관해요 — 잘못 합쳐졌으면 [이전 백업으로 되돌리기].</p>
     </div>
+    <div class="card">
+      <h3>🗂️ 원본 드라이브 보관</h3>
+      <p class="hint">영상·자세 좌표·결과 사진·단계 사진을 <b>내 구글 드라이브 '스윙노트 원본' 폴더</b>에 보관해요(서버와 같은 구글 계정). 폰을 바꾸거나 잃어도 [드라이브에서 원본 받기]로 다시 분석·비교할 수 있어요. 이미 올린 건 다시 안 올려요.</p>
+      <p class="hint">처음 한 번만: [드라이브 권한 허용] → 새 창에서 구글 계정 고르기 → <b>허용</b> → "연결 성공" 글이 보이면 창 닫기.</p>
+      <label class="switch"><span>[지금 백업] 할 때 원본도 같이 올리기</span><input type="checkbox" id="st-drv-auto"></label>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="st-drv-auth">드라이브 권한 허용</button>
+        <button class="btn sm" id="st-drv-up">원본 올리기</button>
+        <button class="btn sm" id="st-drv-down">드라이브에서 원본 받기</button>
+      </div>
+      <div class="hint" id="st-drv-msg"></div>
+    </div>
     <div class="ver" id="ver-line"></div>
   </section>
 </main>
@@ -609,8 +621,8 @@ input[type=range]{width:100%;height:36px}
 </script>
 <script>
 'use strict';
-const SERVER_EXPECT = '2026-12-09a'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
-const APP_BUILD = '2026-12-09-v (캐스팅 판정을 새 기준 하나로: P6 팔–샤프트 각·P6 손·임팩트 손(캐스팅 진단 카드)으로 가이드 신호등·스윙 키 메모·처음 vs 마지막·AI 일치 판정 모두 같게, 톱→P6 풀린 각은 참고만 · 시트 백업 3세대(지금·이전1·이전2) 보관 + 설정 [이전 백업으로 되돌리기](되돌리기 전 파일 자동 내려받기) · 영상이 아직 안 읽혔을 때 자동 추출 잠금이 안 풀리던 문제 · 가이드에서 빨리 누를 때 지난 화면이 덮어쓰던 문제 · Code.gs 2026-12-09a와 짝) 이전: 2026-12-07-u (드릴 탭을 [드릴]/[레슨 N] 탭으로 나눔: 레슨은 한 줄씩 접힌 목록(제목·원포인트·출처·적용중/보류, 처음 5개 + 더보기) → 누르면 상세 시트(폰은 아래에서, 넓은 화면은 가운데 창)에서 전체 내용·유튜브·적용중/보류·📌 고정·삭제 · 레슨에 선택 칸 status·pinned(없으면 적용중·고정 안 함) · Code.gs 2026-12-06d와 짝) 이전: 2026-12-06-t (유튜브 레슨 카드: Gemini 프롬프트로 만든 JSON을 드릴 탭 [📺 레슨 붙여넣기]로 검사·미리보기·저장 → 증상 칩 안 카드(원포인트·타석 감각 3줄·STEP 칸·진행 막대·증상→처방·근거 시각 버튼·확인 전 표시), 찍어치기 카드를 같은 양식으로(진도 그대로) · Code.gs 2026-12-06d와 짝) 이전: 2026-12-06-s (캐스팅 드릴 그림을 ◀ ▶ 단계 넘기기로(단계마다 그림·글 고정, [▶ 재생]일 때만 자동) · 드릴 그림과 위쪽 6단계 기준 자세에 목표 각도(초록)·내 값(빨강) 표시, P6 그림을 목표 각(108°)대로 다시 그림 · 드릴 카드 → 캐스팅에 아이언 찍어치기(이연주 프로) 카드: 유튜브 구간 버튼·원리·캐스팅 vs 언코킹·기존 드릴과 비교·2주 연습 순서·단계 체크리스트(진도 유지·백업)·자가 점검(오늘) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-r (앞/뒤가 자세와 반대로 표시된 영상을 앱 열 때·분석 뒤 자동으로 바로잡음(직접 고른 것도 자세가 확실히 반대면, 일부러 반대로 고르면 한 번 묻기) · 같은 영상 또 불러오면 물어봄 · 캐스팅 진단은 톱→P6 손실 대신 P6 팔–샤프트 각(정면 톱은 원근으로 각이 작게 찍힘) · 목록에 P6 각 표시 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-q (🪝 캐스팅 진단 카드: 정면 영상의 톱 손목 각·톱→P6 풀린 각(2탭)·P6 손 높이·임팩트 앞손 위치 → 원인 1개(톱 꺾임 부족/일찍 풀림/플립) → 드릴·다음 목표 숫자(기준은 임시값) · 드릴 카드에 캐스팅 드릴 4개 움직이는 그림(P6 멈춤·펌프·하프스윙·L자, 내 최근 P6 손 높이를 빨간 선으로) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-p (QED 다시 자동 추출 때 단계가 모두 f0~f5로 무너지던 문제: 첫 프레임이 이전 장면으로 읽힘 → 멀리 건너뛴 뒤 새 장면을 기다림 + 영상 첫 0.4초에선 다운스윙을 찾지 않음 + 톱→임팩트가 0.12초보다 짧으면 ⚠ · 분석 자료 내보내기에 손가락 점·2탭 값 포함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-o (P5·P6 자동 추출 규칙을 실제 영상(GDR 7I 17:13, 정희님이 고친 단계)으로 맞춤: 톱→임팩트 손 높이 47%·74%에 가장 가까운 프레임 · 허벅지 기준은 점검만 · 영상 실제 fps 자동 확인(16:27 GDR = 30fps였음 → 30fps로 다시 분석) · 임팩트에서 손이 어드레스 높이로 75% 못 돌아오면 ⚠ 임팩트 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
+const SERVER_EXPECT = '2026-12-10a'; // 이 앱과 짝인 Code.gs CODE_VERSION(서버 고칠 때 같이 올림)
+const APP_BUILD = '2026-12-10-w (영상·자세·결과 사진·단계 사진 원본을 구글 드라이브 \'스윙노트 원본\' 폴더에 보관: 설정 → 🗂️ [드라이브 권한 허용]·[원본 올리기]·[드라이브에서 원본 받기], [지금 백업] 때 같이 올리기 선택 · 원본 지우기 전에 드라이브에 없는 것 알림 · Code.gs 2026-12-10a와 짝) 이전: 2026-12-09-v (캐스팅 판정을 새 기준 하나로: P6 팔–샤프트 각·P6 손·임팩트 손(캐스팅 진단 카드)으로 가이드 신호등·스윙 키 메모·처음 vs 마지막·AI 일치 판정 모두 같게, 톱→P6 풀린 각은 참고만 · 시트 백업 3세대(지금·이전1·이전2) 보관 + 설정 [이전 백업으로 되돌리기](되돌리기 전 파일 자동 내려받기) · 영상이 아직 안 읽혔을 때 자동 추출 잠금이 안 풀리던 문제 · 가이드에서 빨리 누를 때 지난 화면이 덮어쓰던 문제 · Code.gs 2026-12-09a와 짝) 이전: 2026-12-07-u (드릴 탭을 [드릴]/[레슨 N] 탭으로 나눔: 레슨은 한 줄씩 접힌 목록(제목·원포인트·출처·적용중/보류, 처음 5개 + 더보기) → 누르면 상세 시트(폰은 아래에서, 넓은 화면은 가운데 창)에서 전체 내용·유튜브·적용중/보류·📌 고정·삭제 · 레슨에 선택 칸 status·pinned(없으면 적용중·고정 안 함) · Code.gs 2026-12-06d와 짝) 이전: 2026-12-06-t (유튜브 레슨 카드: Gemini 프롬프트로 만든 JSON을 드릴 탭 [📺 레슨 붙여넣기]로 검사·미리보기·저장 → 증상 칩 안 카드(원포인트·타석 감각 3줄·STEP 칸·진행 막대·증상→처방·근거 시각 버튼·확인 전 표시), 찍어치기 카드를 같은 양식으로(진도 그대로) · Code.gs 2026-12-06d와 짝) 이전: 2026-12-06-s (캐스팅 드릴 그림을 ◀ ▶ 단계 넘기기로(단계마다 그림·글 고정, [▶ 재생]일 때만 자동) · 드릴 그림과 위쪽 6단계 기준 자세에 목표 각도(초록)·내 값(빨강) 표시, P6 그림을 목표 각(108°)대로 다시 그림 · 드릴 카드 → 캐스팅에 아이언 찍어치기(이연주 프로) 카드: 유튜브 구간 버튼·원리·캐스팅 vs 언코킹·기존 드릴과 비교·2주 연습 순서·단계 체크리스트(진도 유지·백업)·자가 점검(오늘) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-r (앞/뒤가 자세와 반대로 표시된 영상을 앱 열 때·분석 뒤 자동으로 바로잡음(직접 고른 것도 자세가 확실히 반대면, 일부러 반대로 고르면 한 번 묻기) · 같은 영상 또 불러오면 물어봄 · 캐스팅 진단은 톱→P6 손실 대신 P6 팔–샤프트 각(정면 톱은 원근으로 각이 작게 찍힘) · 목록에 P6 각 표시 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-q (🪝 캐스팅 진단 카드: 정면 영상의 톱 손목 각·톱→P6 풀린 각(2탭)·P6 손 높이·임팩트 앞손 위치 → 원인 1개(톱 꺾임 부족/일찍 풀림/플립) → 드릴·다음 목표 숫자(기준은 임시값) · 드릴 카드에 캐스팅 드릴 4개 움직이는 그림(P6 멈춤·펌프·하프스윙·L자, 내 최근 P6 손 높이를 빨간 선으로) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-p (QED 다시 자동 추출 때 단계가 모두 f0~f5로 무너지던 문제: 첫 프레임이 이전 장면으로 읽힘 → 멀리 건너뛴 뒤 새 장면을 기다림 + 영상 첫 0.4초에선 다운스윙을 찾지 않음 + 톱→임팩트가 0.12초보다 짧으면 ⚠ · 분석 자료 내보내기에 손가락 점·2탭 값 포함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-o (P5·P6 자동 추출 규칙을 실제 영상(GDR 7I 17:13, 정희님이 고친 단계)으로 맞춤: 톱→임팩트 손 높이 47%·74%에 가장 가까운 프레임 · 허벅지 기준은 점검만 · 영상 실제 fps 자동 확인(16:27 GDR = 30fps였음 → 30fps로 다시 분석) · 임팩트에서 손이 어드레스 높이로 75% 못 돌아오면 ⚠ 임팩트 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-n (단계 변경은 [💾 변경 저장]으로 저장·취소 가능(나갈 때 저장 안 했으면 물어봄) · 사진 위를 쓸어도 위아래 스크롤(점 옮기기는 버튼으로 켬) · 자동 추출 중 단계를 고치면 끝날 때 덮어써지던 문제 — 추출 중엔 고치기·◀▶·다른 영상 열기를 막고, 직접 고친 단계가 있으면 다시 추출 전에 물어봄 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-m (단계마다 기준 자세 그림·확인할 점·헷갈릴 때 ◀▶ 안내 + 지금 프레임 자세 점검(✅❌) · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-l (개발자 모드에 [📤 분석 자료 내보내기(점검용)] — 실제 영상 관절 좌표로 단계 추출 규칙을 맞추기 위함 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-k (자세 인식이 뒤에 지나가는 사람으로 튀던 문제 — 최대 3명 인식 후 골퍼만 따라감 · 스윙 중 골퍼를 놓친 비율이 20% 넘으면 수동 확인 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-j ([다시 자동 추출] 버튼을 단계 사진 바로 아래에도 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-i (P5·P6 같은 프레임 버그 수정(순서 강제·fps별 최소 간격·P6 허벅지 후보)·키프레임 신뢰도에 중복/역전/인식 불확실 반영+수동 확인 배지 · 2탭 P6 검증(샤프트 수평 ±20°)·돋보기·점 끌기 · 판정 4단계(🟢🟡🔴⚪, 목표는 설정의 참고 기본값)·2D 참고치 · 캐스팅은 내 평균 대비(5회부터) · 베스트 후보 추천 · 시험 버튼은 개발자 모드 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-h (앞/뒤 촬영 방향을 자세(어깨·골반 폭)로 자동 판별 — 짝 영상은 두 영상 비교 · 가이드 ③에 [뒤에서 찍은 거예요] 버튼 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-g (가이드 모드: 스윙 분석 탭 맨 위 [▶ 오늘 연습 시작] → 영상·분석·캐스팅·결과 사진·진단·드릴(세트 끝 1탭·세트 수 설정 기본 1)·처음 vs 마지막 · Code.gs 2026-12-06d와 짝 · 이전: 2026-12-06-f (설정 → 연결 확인에 서버 최신 여부 표시 · Code.gs 2026-12-06c와 짝 · 이전: 2026-12-06-e 새 앱 아이콘(클럽·공) · 폰에 설치 버튼·안내 · Code.gs 2026-12-06b와 짝 · 이전: 2026-12-06-d GDR 120fps 지원·빠른 분석(건너뛰기+정밀)·짝 영상 직접 묶기·볼 데이터 칸 추가·AI 서버(Apps Script→Gemini) 연결·스크린샷 숫자 읽기·시트 백업 · Code.gs 2026-12-06과 짝 · 이전: 2026-12-06-c 머니트레일 글꼴·색·버튼·배경 번짐·앱 색상 4종 적용 · 이전: 2026-12-06-b 이름 스윙노트·별도 앱 · 2026-12-06-a 시연본 v0.1: 스윙 분석·드릴 카드·스윙 키 메모 · AI 가짜 응답 · 서버 연결 없음)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -1609,7 +1621,7 @@ async function callServer(action, body, timeoutMs){
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeoutMs || 60000);
   try {
     const res = await fetch(SRV.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: SRV.token || '' }, body)), signal: ctl.signal, redirect: 'follow' });
-    const txt = await res.text(); let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('서버 응답이 JSON이 아니에요(배포 권한이 "모든 사용자"인지 확인)'); }
+    const txt = await res.text(); let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('서버 응답이 JSON이 아니에요(배포 권한이 "모든 사용자"인지 확인 · 서버가 방금 바뀌었으면 설정 → [드라이브 권한 허용])'); }
     if (!j.ok) throw new Error(j.error || '서버 오류'); return j;
   } catch (e) { throw new Error(e.name === 'AbortError' ? '시간 초과' : (e.message || String(e))); }
   finally { clearTimeout(tm); }
@@ -2130,7 +2142,7 @@ function memoFromAnalysis(){
 
 /* ===== 4. 설정 ===== */
 async function renderSettings(){
-  $('st-ai').checked = !!CFG.ai; $('st-wake').checked = !!CFG.wake; $('st-hand').value = CFG.hand; $('st-model').value = CFG.model; $('st-torso').value = CFG.torsoCm;
+  $('st-ai').checked = !!CFG.ai; $('st-drv-auto').checked = !!CFG.driveOn; $('st-wake').checked = !!CFG.wake; $('st-hand').value = CFG.hand; $('st-model').value = CFG.model; $('st-torso').value = CFG.torsoCm;
   $('st-club').innerHTML = CLUBS.map(c => `<option ${c === CFG.club ? 'selected' : ''}>${c}</option>`).join('');
   $('st-src').innerHTML = '<tr><th>출처</th><th>fps</th><th>각도</th><th>확인</th></tr>' + SOURCES.map(s => { const v = CFG.sources[s]; return `<tr><td>${s}</td><td><input type="number" data-src="${s}" data-f="fps" value="${v.fps}" style="width:64px;min-height:38px;border-radius:8px;border:1px solid var(--border);background:var(--panel-alt);text-align:right"></td><td><select data-src="${s}" data-f="view" style="min-height:38px;border-radius:8px;border:1px solid var(--border);background:var(--panel-alt)"><option ${v.view === 'DTL' ? 'selected' : ''}>DTL</option><option ${v.view === 'FO' ? 'selected' : ''}>FO</option></select></td><td>${v.checked ? '<span class="chip good">샘플 확인</span>' : '<span class="chip">미확인</span>'}</td></tr>`; }).join('');
   { const T = Object.assign({}, CFG_DEF.targets, CFG.targets || {}), G = CFG.phaseGap || CFG_DEF.phaseGap; // 판정 설정(2026-12-06-i)
@@ -2151,11 +2163,100 @@ async function renderSettings(){
   } catch (e) { txt = '저장 공간을 읽지 못했어요: ' + e.message; }
   $('st-usage').innerHTML = txt;
 }
+/* ===== 원본 드라이브 보관(2026-12-10-w, Code.gs 2026-12-10a) =====
+   기록마다 종류(video·poses·ball·imgs)를 5MB 조각으로 서버(driveUp)에 올림 → rec.drive[종류] = { size, total, at }(백업으로 다른 기기도 앎).
+   크기가 같으면 이미 올린 것으로 보고 건너뜀. 받을 때는 driveList로 조각이 다 있는지 보고 driveGet으로 하나씩 받아 이어 붙임. */
+const DRV_PART = 5 * 1024 * 1024, DRV_KINDS = ['video', 'poses', 'ball', 'imgs'], DRV_NAME = { video: '영상', poses: '자세', ball: '결과 사진', imgs: '단계 사진' };
+let DrvBusy = false;
+const drvMsg = t => { const el = $('st-drv-msg'); if (el) el.textContent = t; };
+function b64Of(blob){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, '')); r.onerror = () => rej(r.error); r.readAsDataURL(blob); }); }
+function bytesOf(b64){ const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+/** 이 기기에 있는 원본 하나를 Blob으로(없으면 null) */
+async function drvBlob(rec, kind){
+  if (kind === 'video') return await IDB.get('videos', rec.id).catch(() => null);
+  if (kind === 'ball') return await IDB.get('ball', rec.id).catch(() => null);
+  if (kind === 'poses') { const p = await IDB.get('poses', rec.id).catch(() => null); return p ? new Blob([JSON.stringify(p)], { type: 'application/json' }) : null; }
+  const o = {}; // imgs: 단계 사진 6장을 JSON 하나로 묶음
+  for (const ph of PHASES) { const b = await IDB.get('imgs', rec.id + ':' + ph.k).catch(() => null); if (b) o[ph.k] = await b64Of(b); }
+  return Object.keys(o).length ? new Blob([JSON.stringify(o)], { type: 'application/json' }) : null;
+}
+async function drvPut(rec, kind, blob){
+  if (kind === 'video') { await IDB.put('videos', rec.id, blob); rec.hasVideo = true; return; }
+  if (kind === 'ball') { await IDB.put('ball', rec.id, blob); return; }
+  const j = JSON.parse(await blob.text());
+  if (kind === 'poses') { await IDB.put('poses', rec.id, j); return; }
+  for (const k of Object.keys(j)) await IDB.put('imgs', rec.id + ':' + k, new Blob([bytesOf(j[k])], { type: 'image/jpeg' }));
+}
+async function drvHas(rec, kind){
+  if (kind === 'imgs') { const ks = await IDB.keys('imgs'); return ks.some(k => String(k).startsWith(rec.id + ':')); }
+  return !!(await IDB.get({ video: 'videos', poses: 'poses', ball: 'ball' }[kind], rec.id).catch(() => null));
+}
+function drvAuth(){
+  saveSrvQuiet(); if (!serverOn()) return toast('서버 주소를 먼저 넣어 주세요.');
+  window.open(SRV.url, '_blank', 'noopener');
+  drvMsg('새 창에서 구글 계정 고르기 → [허용] → "연결 성공" 글이 보이면 창을 닫고 [원본 올리기]를 눌러 주세요. (허용 화면 없이 바로 글이 보이면 이미 허용된 거예요)');
+}
+/** 올리기: quiet = [지금 백업]에서 부를 때(메시지만) */
+async function drvUpAll(quiet){
+  saveSrvQuiet(); if (!serverOn()) { if (!quiet) toast('서버 주소를 먼저 넣어 주세요.'); return; }
+  if (DrvBusy) { if (!quiet) toast('⏳ 원본을 옮기는 중이에요.'); return; }
+  DrvBusy = true; let n = 0, bytes = 0, fail = '';
+  try {
+    const recs = anLive();
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i];
+      for (const kind of DRV_KINDS) {
+        const blob = await drvBlob(r, kind); if (!blob || !blob.size) continue;
+        const had = (r.drive || {})[kind]; if (had && had.size === blob.size) continue;
+        const total = Math.max(1, Math.ceil(blob.size / DRV_PART));
+        for (let part = 1; part <= total; part++) {
+          drvMsg(`☁️ 올리는 중 ${i + 1}/${recs.length} · ${r.name || r.id} ${DRV_NAME[kind]} ${part}/${total} — 화면을 켜 두세요`);
+          const b64 = await b64Of(blob.slice((part - 1) * DRV_PART, part * DRV_PART));
+          await callServer('driveUp', { rid: r.id, kind, part, total, mime: blob.type || 'application/octet-stream', b64 }, 180000);
+        }
+        r.drive = Object.assign({}, r.drive, { [kind]: { size: blob.size, total, at: nowIso() } }); touch(r); n++; bytes += blob.size;
+      }
+    }
+  } catch (e) { fail = e.message; }
+  finally { DrvBusy = false; }
+  const mb = (bytes / 1048576).toFixed(1);
+  drvMsg(fail ? `❌ 올리다 멈춤(${n}개는 올림): ${fail}${/JSON|fetch|권한|uthoriz/i.test(fail) ? ' — 처음이면 [드라이브 권한 허용]부터' : ''} · 다시 누르면 남은 것부터 이어서 올려요`
+    : n ? `✅ 원본 ${n}개(${mb}MB)를 드라이브에 올렸어요` : '✅ 새로 올릴 원본이 없어요(모두 드라이브에 있음)');
+  return fail ? 0 : n; // 새로 올린 개수(0이면 시트에 다시 안 올림)
+}
+async function drvDownAll(){
+  saveSrvQuiet(); if (!serverOn()) return toast('서버 주소를 먼저 넣어 주세요.');
+  if (DrvBusy) return toast('⏳ 원본을 옮기는 중이에요.');
+  DrvBusy = true; let n = 0, fail = '', miss = 0;
+  try {
+    const recs = anLive().filter(r => r.drive);
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i], need = [];
+      for (const kind of DRV_KINDS) if ((r.drive || {})[kind] && !(await drvHas(r, kind))) need.push(kind);
+      if (!need.length) continue;
+      const L = (await callServer('driveList', { rid: r.id }, 60000)).kinds || {};
+      for (const kind of need) {
+        const k = L[kind]; if (!k || !k.complete) { miss++; continue; }
+        const parts = [];
+        for (let part = 1; part <= k.total; part++) {
+          drvMsg(`☁️ 받는 중 ${i + 1}/${recs.length} · ${r.name || r.id} ${DRV_NAME[kind]} ${part}/${k.total} — 화면을 켜 두세요`);
+          const g = await callServer('driveGet', { rid: r.id, kind, part, total: k.total }, 180000); parts.push(bytesOf(g.b64));
+        }
+        await drvPut(r, kind, new Blob(parts, { type: k.mime || '' })); n++;
+      }
+    }
+    saveAN();
+  } catch (e) { fail = e.message; }
+  finally { DrvBusy = false; }
+  drvMsg(fail ? `❌ 받다 멈춤(${n}개는 받음): ${fail} · 다시 누르면 남은 것부터 받아요` : n ? `✅ 원본 ${n}개를 이 기기로 받았어요${miss ? ` · ${miss}개는 드라이브에 다 안 올라가 있어 건너뜀` : ''}` : miss ? `드라이브에 다 올라간 원본이 없어요(${miss}개 미완성) — 올린 기기에서 [원본 올리기]를 다시 눌러 주세요` : '✅ 받을 원본이 없어요(이 기기에 모두 있음)');
+  renderSettings();
+}
 async function cleanVideos(mode){
   const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
   const targets = anLive().filter(r => r.hasVideo && (mode === 'old' ? r.date < cut : !r.best));
   if (!targets.length) return toast('지울 원본이 없어요.');
-  if (!confirm(`원본 영상 ${targets.length}개를 지울까요? 키프레임·측정값·메모는 남아요.`)) return;
+  const notUp = targets.filter(r => !((r.drive || {}).video)).length; // 2026-12-10: 드라이브에 안 올린 원본은 지우면 다시 못 받음
+  if (!confirm(`원본 영상 ${targets.length}개를 지울까요? 키프레임·측정값·메모는 남아요.` + (notUp ? `\n\n⚠ 그중 ${notUp}개는 드라이브에 안 올렸어요(지우면 다시 못 받음). 먼저 설정 → [원본 올리기]를 권해요.` : '\n\n모두 드라이브에 있어서 나중에 [드라이브에서 원본 받기]로 다시 받을 수 있어요.'))) return;
   for (const r of targets) { await IDB.del('videos', r.id).catch(() => {}); r.hasVideo = false; r.u = nowIso(); }
   saveAN(); renderSettings(); toast(`${targets.length}개 원본을 지웠어요.`);
 }
@@ -2206,6 +2307,7 @@ function mergeIn(j){
   const a = GC.mergeById(AN.items, (j.analyses || {}).items, AN.del, (j.analyses || {}).del), k = GC.mergeById(KY.items, (j.keys || {}).items, KY.del, (j.keys || {}).del);
   return { a, k, cfg: j.cfg ? GC.mergeCfg(CFG, j.cfg) : CFG };
 }
+let Rst = false; // 되돌리기 중엔 원본 올리기 생략
 async function syncUp(){
   saveSrvQuiet(); if (!serverOn()) return toast('서버 주소를 먼저 넣어 주세요.');
   $('st-srv-msg').textContent = '백업 중…';
@@ -2216,6 +2318,7 @@ async function syncUp(){
     CFG.lastSync = nowIso(); saveJ(K.cfg, CFG);
     const up = await callServer('syncUp', { data: syncPayload() }, 30000);
     $('st-srv-msg').textContent = `✅ 백업함 · ${(up.chars / 1024).toFixed(0)}KB(${up.chunks}칸) · 분석 ${anLive().length} · 메모 ${kyLive().length}`;
+    if (CFG.driveOn && !Rst) { const nUp = await drvUpAll(true); if (nUp) await callServer('syncUp', { data: syncPayload() }, 30000).catch(() => {}); } // 올린 표시(rec.drive)도 시트에
   } catch (e) { $('st-srv-msg').textContent = '❌ 백업 실패: ' + e.message; }
 }
 async function syncDown(){
@@ -2251,7 +2354,7 @@ async function syncRestore(){
     const now = nowIso(), a = GC.restoreItems(base.a, down.data.analyses, now), k = GC.restoreItems(base.k, down.data.keys, now), vk = new Set(await IDB.keys('videos'));
     a.items.forEach(r => { r.hasVideo = vk.has(r.id); });
     AN = a; KY = k; CFG = GC.restoreCfg(down.data.cfg || CFG, now); saveAN(); saveKY(); saveJ(K.cfg, CFG);
-    await syncUp(); // 되돌린 상태를 시트에도(지금 것은 이전1로 밀려 남음)
+    Rst = true; try { await syncUp(); } finally { Rst = false; } // 되돌린 상태를 시트에도(지금 것은 이전1로 밀려 남음)
     const upMsg = $('st-srv-msg').textContent; await renderSettings(); // 설정 화면을 다시 그리면 안내 칸이 바뀌므로 먼저 그리고 결과를 씀
     $('st-srv-msg').textContent = /^❌/.test(upMsg) ? upMsg + ' · 이 기기는 되돌렸어요. [지금 백업]을 다시 눌러 주세요.'
       : `✅ ${names[g]}(${when(it)})로 되돌렸어요 · 분석 ${anLive().length} · 메모 ${kyLive().length} · 되돌리기 전 상태는 내려받은 파일과 '이전 백업 1'에 있어요`;
@@ -2867,6 +2970,7 @@ function bind(){
   $('install-btn').onclick = doInstall; $('st-install-btn').onclick = doInstall;
   $('install-x').onclick = () => { localStorage.setItem('swn_installtip_v1', 'x'); renderInstall(); toast('설정 → 폰에 설치에서 언제든 볼 수 있어요.'); };
   $('st-srv-save').onclick = saveSrv; $('st-srv-test').onclick = testSrv; $('st-sync-up').onclick = syncUp; $('st-sync-down').onclick = syncDown; $('st-sync-old').onclick = syncRestore;
+  $('st-drv-auth').onclick = drvAuth; $('st-drv-up').onclick = () => drvUpAll(false); $('st-drv-down').onclick = drvDownAll; $('st-drv-auto').onchange = e => setCfg('driveOn', e.target.checked);
   $('ball-read-btn').onclick = readBall;
   $('st-import-file').onchange = e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; };
 }
