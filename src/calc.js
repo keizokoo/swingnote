@@ -165,12 +165,23 @@ const GC = (() => {
   }
   // 직전 대비 급변(오류로 단정하지 않고 ⚪ 처리용)
   const jump = (cur, prev, lim) => isNum(cur) && isNum(prev) && Math.abs(cur - prev) >= lim;
-  // 베스트 후보 점수: 판정 가능한 A 지표 평균(🟢1·🟡0.5·🔴0, ⚪ 제외) + 캐스팅 가감(내 평균보다 1° 적게 풀리면 +0.05, 최대 ±0.5).
-  // 캐스팅 기록이 5회 미만이면 가감 없음(손해도 이득도 없게). A 지표가 하나도 없으면 NaN(후보 아님)
-  function candScore(states, castTr){
+  // 베스트 후보 점수: 판정 가능한 A 지표 평균(🟢1·🟡0.5·🔴0, ⚪ 제외) + 캐스팅 가감(최대 ±0.5).
+  // [2026-12-22] 캐스팅 가감 = 확인된 P6 팔–샤프트 각(목표보다 작을수록 +, 80°당 1점) − 캐스팅 원인(castSig) 점수의 1/4.
+  // 예전엔 톱→P6 풀린 각(castLoss)이라 P6 150° 스윙을 106° 스윙보다 먼저 추천했음. P6 각이 확인 전이면 각으로는 가감 없음. A 지표가 하나도 없으면 NaN(후보 아님)
+  function candScore(states, cast){
     const v = (states || []).filter(s => s === 'g' || s === 'y' || s === 'r').map(s => s === 'g' ? 1 : s === 'y' ? 0.5 : 0);
     if (!v.length) return NaN;
-    return v.reduce((s, x) => s + x, 0) / v.length + (castTr && isNum(castTr.diff) ? Math.max(-0.5, Math.min(0.5, -castTr.diff * 0.05)) : 0);
+    const c = cast || {}, adj = (isNum(c.p6Deg) ? (CAST_T.p6Deg[0] - c.p6Deg) / 80 : 0) - (c.sig && isNum(c.sig.score) ? c.sig.score / 4 : 0);
+    return v.reduce((s, x) => s + x, 0) / v.length + Math.max(-0.5, Math.min(0.5, adj));
+  }
+  // [2026-12-22] 날짜·시각은 기기 시간 기준(toISOString은 세계 표준시라 한국에선 오전 9시 전에 어제가 됨)
+  const p2 = n => String(n).padStart(2, '0');
+  function ymd(t){ const d = t == null ? new Date() : new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; }
+  function localStamp(t){ if (!t) return ''; const d = new Date(t); return isNaN(d) ? '' : `${ymd(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; }
+  // [2026-12-22] 앱을 열 때 자동 백업: 마지막 백업이 24시간 지났고, 그 뒤 바뀐 것(수정시각)이 있을 때만
+  function needBackup(lastSync, now, stamps){
+    const last = String(lastSync || ''), due = !last || !(Date.parse(last) > now - 864e5);
+    return due && (stamps || []).some(s => s && String(s) > last);
   }
 
   // 손목 평균 높이와 프레임별 움직임량(주요 13점 평균 이동거리)
@@ -260,6 +271,8 @@ const GC = (() => {
     // [2026-12-09] 캐스팅은 castReport 원인(castSig)으로만 판정 — 정희님 결정: 톱→P6 풀린 각(castLoss)은 정면 원근 때문에 판정에 안 씀(숫자는 참고 표시만)
     if (m.castSig && isNum(m.castSig.score)) add('casting', m.castSig.score, m.castSig.why || '캐스팅 진단');
     if (isNum(ball.sideSpin)) add('slice', (ball.sideSpin - 500) / 500, `사이드스핀 R${ball.sideSpin.toFixed(0)}rpm(기준 500)`);
+    // [2026-12-22] 왼쪽 옆스핀(L)도 이유로 잡음(기준 500은 같음). 전용 드릴은 아직 없음(화면에 그렇게 표시)
+    if (isNum(ball.sideSpin) && ball.sideSpin <= -500) add('hook', Math.max(0.01, (-ball.sideSpin - 500) / 500), `사이드스핀 L${(-ball.sideSpin).toFixed(0)}rpm(기준 500) — 왼쪽으로 휨`);
     if (isNum(ball.faceOpen)) add('slice', (ball.faceOpen - 3) / 3, `페이스 ${ball.faceOpen.toFixed(1)}° 열림(기준 3°)`);
     // 아래 기준값(4·5·12cm)은 시연용 가정값 — 광각·2D라 실제 영상이 10개 이상 모이면 다시 맞춘다
     if (isNum(m.headDyCm)) { add('fat', (m.headDyCm - 4) / 4, `임팩트 때 머리 ${m.headDyCm.toFixed(1)}cm 내려감(기준 4cm)`); add('top', (-m.headDyCm - 5) / 5, `임팩트 때 머리 ${(-m.headDyCm).toFixed(1)}cm 올라감(기준 5cm)`); }
@@ -271,6 +284,8 @@ const GC = (() => {
   function consistency(aiId, cands){
     const strong = (cands || []).filter(x => x.score >= 0.5);
     if (!aiId) return { state: 'hold', msg: 'AI 응답에 증상이 없음' };
+    if (aiId === 'none') return strong.length ? { state: 'hold', msg: `측정값은 ${strong.map(x => x.id).join(', ')} 쪽 — 판단 보류` }
+      : (cands || []).length ? { state: 'weak', msg: 'AI는 뚜렷한 증상 없음 — 측정 근거도 약함' } : { state: 'ok', msg: 'AI·측정 모두 뚜렷한 증상 없음' };
     if (!strong.length) return { state: 'weak', msg: '측정 근거가 약함 — AI 의견 참고만' };
     if (strong.some(x => x.id === aiId)) return { state: 'ok', msg: '측정값과 일치' };
     return { state: 'hold', msg: `측정값은 ${strong.map(x => x.id).join(', ')} 쪽 — 판단 보류` };
@@ -404,6 +419,26 @@ const GC = (() => {
     if (!rep || !rep.cause) return null; const c = rep.cause;
     return { id: c.id, mild: !!c.mild, score: c.mild ? 0.25 : 1, light: c.mild ? 'y' : 'r', why: c.why };
   }
+  // [2026-12-22] AI에 보내는 측정값: 값마다 한글 뜻·단위를 붙임. 캐스팅은 캐스팅 진단(castReport) 결과를 그대로(원인·항목 상태·목표).
+  // 톱→P6 풀린 각(castLoss)은 판정에서 뺀 값이라 보내지 않음. P6 팔–샤프트 각은 확인된 것(st ≠ 'u')만. P6 손·임팩트 손은 소수 둘째 자리
+  const AI_M = { headCm: ['머리 이동(어드레스→임팩트)', 'cm'], headDxCm: ['머리 좌우 이동', 'cm'], headDyCm: ['머리 높이 변화(+ 내려감, − 올라감)', 'cm'], headMaxCm: ['스윙 중 머리 최대 이동', 'cm'],
+    shTop: ['어깨 회전(톱, 2D 추정)', '°'], hipTop: ['골반 회전(톱, 2D 추정)', '°'], xFactor: ['어깨−골반 회전 차(톱)', '°'], hipImpactOpen: ['임팩트 때 골반 열림', '°'], shImpactOpen: ['임팩트 때 어깨 열림', '°'],
+    leadArmTop: ['앞팔 각도(톱, 180 = 곧음)', '°'], handOutCm: ['임팩트 때 손이 어드레스보다 공 쪽으로 나간 거리', 'cm'] };
+  const AI_CAST = { topDeg: ['톱 팔–샤프트 각(작을수록 손목을 많이 꺾음)', '°', 0, '이하', 0], p6Deg: ['P6 팔–샤프트 각(일직선 180, L자 90)', '°', 0, '이하', 0],
+    p6Hand: ['P6 손 높이(어깨 0, 골반 1)', '비율', 2, '이상', 0], impHand: ['임팩트 앞손 위치(어드레스 대비, + = 목표 쪽)', '몸통 길이 대비', 2, '이상', 0] };
+  const AI_CAUSE = { hinge: '톱에서 손목을 덜 꺾음', early: '전환에서 일찍 풀림(캐스팅)', flip: '임팩트 때 손목 튕김(플립)' };
+  const AI_ST = { g: '목표 안', y: '조금 못 미침', r: '목표 벗어남', u: '판정 안 함' };
+  function aiMetrics(jm, rep){
+    const out = {}, m = jm || {};
+    Object.keys(AI_M).forEach(k => { if (isNum(m[k])) out[k] = { 값: +m[k].toFixed(1), 뜻: AI_M[k][0], 단위: AI_M[k][1] }; });
+    if (rep) {
+      const items = {};
+      rep.items.forEach(it => { const d = AI_CAST[it.k]; if (!d || !isNum(it.v) || (it.k === 'p6Deg' && it.st === 'u')) return;
+        items[it.k] = Object.assign({ 값: +it.v.toFixed(d[2]), 뜻: d[0], 단위: d[1], 상태: AI_ST[it.st], 목표: `${rep.T[it.k][0]} ${d[3]}` }, it.why ? { 이유: it.why } : {}); });
+      out.cast = { 원인: rep.cause ? AI_CAUSE[rep.cause.id] + (rep.cause.mild ? ' (약함)' : '') : rep.known ? '뚜렷한 원인 없음' : '판정 안 함', 설명: rep.cause ? rep.cause.why : '', 항목: items };
+    }
+    return out;
+  }
   function repeatFactor(rows){
     let pairs = 0, same = 0;
     for (let i = 1; i < (rows || []).length; i++) { const a = rows[i], b = rows[i - 1]; if (!a || !b) continue; pairs++;
@@ -483,7 +518,7 @@ const GC = (() => {
     if (noSrc) warns.push(`근거 시각이 없는 항목 ${noSrc}개 — 카드에 '시각 모름'으로 보여요.`);
     return { errors, warns, lesson: errors.length ? null : lesson };
   }
-  return { restoreItems, restoreCfg, LM, castNums, castReport, castSig, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView, lessonText, normLesson, ytId };
+  return { ymd, localStamp, needBackup, aiMetrics, restoreItems, restoreCfg, LM, castNums, castReport, castSig, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView, lessonText, normLesson, ytId };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;

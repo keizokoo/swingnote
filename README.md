@@ -10,9 +10,10 @@ AI·숫자 읽기·시트 백업은 구글 Apps Script 웹앱(`gas/Code.gs`) →
 | `sw.js` · `manifest.json` · `icon-192/512.png` | PWA(오프라인 화면 + MediaPipe 파일 저장) |
 | `src/app.html` · `src/calc.js` · `src/build.py` | 원본. `python3 src/build.py` → `index.html` (`// <CALC>` 블록을 끼워 넣음) |
 | `test/calc.test.js` | CALC 손계산 + 실제 영상 4개(QED 2·GDR 2) 단계 기준값 대조 51개 — `node test/calc.test.js` |
-| `test/gas.test.js` | `gas/Code.gs`를 가짜 Apps Script 환경에서 실행 18개 — `node test/gas.test.js` |
+| `test/gas.test.js` | `gas/Code.gs`를 가짜 Apps Script 환경에서 실행 39개 — `node test/gas.test.js` |
 | `test/fixtures/series.json` | 실제 영상에서 뽑은 손목 높이·움직임량 |
 | `gas/Code.gs` | 서버(FULL본): coach · readBall · syncUp/Down · ping |
+| `test/e2e_fix1222.playwright.js` | 2026-12-22 점검 11건 재현·확인 e2e(`FFMPEG=… node test/e2e_fix1222.playwright.js`) |
 | `test/e2e.playwright.js` | 샘플 영상 브라우저 e2e(작업 환경 경로 기준, 참고용) |
 | `docs/verify_phases_A.jpg` | 샘플 A 자동 추출 결과(6장 + 손목 높이 곡선) |
 | `docs/shots/` · `docs/screens_overview.jpg` | 폭 360/412, 다크·라이트 화면 |

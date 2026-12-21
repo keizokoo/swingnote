@@ -120,10 +120,12 @@ eq('평균 대비 좋아짐', GC.trend(15, [18, 20, 22, 20, 20], 5, 3).state, 'b
 eq('평균 대비 비슷', GC.trend(22, [18, 20, 22, 20, 20], 5, 3).state, 'same');
 eq('4회뿐 → null', GC.trend(15, [18, 20, 22, 20], 5, 3), null);
 eq('급변: 회전 31° 차이 ≥ 30', [GC.jump(100, 69, 30), GC.jump(100, 75, 30)], [true, false]);
-// 17) 베스트 후보 점수: (🟢 1 + 🟡 0.5)/2(⚪ 제외) + 캐스팅 평균보다 4° 적음 +0.2 = 0.95 / 캐스팅 5회 미만이면 가감 없이 0.75
-near('후보 점수', GC.candScore(['g', 'y', 'u'], { diff: -4 }), 0.95, 0.001);
-near('캐스팅 기록 부족 → 가감 없음', GC.candScore(['g', 'y', 'u'], null), 0.75, 0.001);
-eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })), true);
+// 17) 베스트 후보 점수: (🟢 1 + 🟡 0.5)/2(⚪ 제외)=0.75. P6 각 90° → (110−90)/80=+0.25, 150° → −0.5(하한), 원인 🔴 → −0.25
+near('후보 점수: P6 90°', GC.candScore(['g', 'y', 'u'], { p6Deg: 90 }), 1.0, 0.001);
+near('P6 확인 전·원인 없음 → 가감 없음', GC.candScore(['g', 'y', 'u'], null), 0.75, 0.001);
+near('P6 150° + 원인 🔴 → 하한 −0.5', GC.candScore(['g', 'y', 'u'], { p6Deg: 150, sig: { score: 1 } }), 0.25, 0.001);
+eq('P6 106°가 150°보다 먼저(예전: 톱→P6 손실이라 반대였음)', GC.candScore(['g'], { p6Deg: 106 }) > GC.candScore(['g'], { p6Deg: 150, sig: { score: 1 } }), true);
+eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { p6Deg: 100 })), true);
 // 18) [2026-12-06-k] 골퍼 고르기: 골퍼(가운데, 몸통 0.30) vs 뒤 사람(왼쪽, 몸통 0.12)
 { const P = (cx, sy, hy) => { const l = Array.from({ length: 33 }, () => [cx, 0.5, 0.9]); l[11] = [cx - 0.05, sy, 0.9]; l[12] = [cx + 0.05, sy, 0.9]; l[23] = [cx - 0.04, hy, 0.9]; l[24] = [cx + 0.04, hy, 0.9]; return l; };
   const golfer = P(0.5, 0.25, 0.55), back = P(0.2, 0.40, 0.52), ref = GC.personBox(golfer);
@@ -212,4 +214,32 @@ eq('판정 가능 항목 없으면 NaN', isNaN(GC.candScore(['u'], { diff: -4 })
   const m = GC.mergeById(r.items, cur.items, r.del, cur.del);
   eq('되돌린 뒤 시트(지금)와 합쳐도 되돌린 상태가 이김', m.items.map(x => x.id + (x.u === now ? '=now' : '')).sort(), ['a=now', 'c=now']);
   eq('설정 되돌리기: 모든 칸 수정시각 = now → 합치기에서 이김', GC.mergeCfg({ k: 9, uMap: { k: '2026-12-08' } }, GC.restoreCfg({ k: 1, uMap: { k: '1' } }, now)).k, 1); }
+// 21) [2026-12-22] 왼쪽 옆스핀도 이유로 잡음
+{ const L = GC.judge({}, { sideSpin: -900 });
+  eq('사이드스핀 L900 → 왼쪽 휨 점수 0.8', [L.length, (L[0] || {}).id, (L[0] || {}).score], [1, 'hook', 0.8]);
+  eq('L400 → 기준(500) 미만', GC.judge({}, { sideSpin: -400 }).length, 0);
+  eq('왼쪽 휨인데 AI=슬라이스 → 판단 보류', GC.consistency('slice', L).state, 'hold'); }
+// 22) AI '뚜렷한 증상 없음'
+eq('none + 근거 없음 → ok', GC.consistency('none', []).state, 'ok');
+eq('none + 약한 근거 → 참고만', GC.consistency('none', [{ id: 'casting', score: 0.25 }]).state, 'weak');
+eq('none + 뚜렷한 근거 → 판단 보류', GC.consistency('none', [{ id: 'casting', score: 1 }]).state, 'hold');
+// 23) AI에 보내는 값: P6 각·진단 포함, castLoss 제외, 손 값은 소수 둘째 자리
+{ const m = { headCm: 3.24, castLoss: 40, p6Hand: 0.65, impHand: -0.04, tap_p6: { deg: 145.4 }, castSig: {} };
+  const rep = GC.castReport(m, { p6Ok: true, p6DegOk: true }), out = GC.aiMetrics(m, rep), j = JSON.stringify(out);
+  eq('castLoss·castSig는 안 보냄', [j.includes('castLoss'), j.includes('castSig')], [false, false]);
+  eq('P6 각(확인됨) 포함', [out.cast.항목.p6Deg.값, out.cast.항목.p6Deg.단위], [145, '°']);
+  eq('P6 손 0.65 그대로(예전: 0.7로 반올림돼 기준을 넘음) · 상태·목표', [out.cast.항목.p6Hand.값, out.cast.항목.p6Hand.상태, out.cast.항목.p6Hand.목표], [0.65, '목표 벗어남', '0.85 이상']);
+  eq('임팩트 손 −0.04', out.cast.항목.impHand.값, -0.04);
+  eq('값마다 뜻·단위', [out.headCm.값, !!out.headCm.뜻, out.headCm.단위], [3.2, true, 'cm']);
+  eq('원인 이름', out.cast.원인, '전환에서 일찍 풀림(캐스팅)');
+  eq('P6 각이 확인 전이면 안 보냄', 'p6Deg' in GC.aiMetrics(m, GC.castReport(m, {})).cast.항목, false); }
+// 24) 날짜는 기기 시간 기준(한국 오전 8시 = 세계 표준시 전날 23시)
+{ process.env.TZ = 'Asia/Seoul'; const t = Date.parse('2026-12-21T23:05:00Z');
+  eq('ymd: 한국 12-22', GC.ymd(t), '2026-12-22'); eq('localStamp', GC.localStamp('2026-12-21T23:05:00Z'), '2026-12-22 08:05'); eq('빈 값', GC.localStamp(''), ''); }
+// 25) 자동 백업 조건: 24시간 지남 + 바뀐 것
+{ const now = Date.parse('2026-12-22T00:00:00Z'), old = '2026-12-20T00:00:00Z', fresh = '2026-12-21T12:00:00Z';
+  eq('24시간 지남 + 바뀜 → 백업', GC.needBackup(old, now, ['2026-12-21T00:00:00Z']), true);
+  eq('바뀐 것 없음 → 안 함', GC.needBackup(old, now, ['2026-12-19T00:00:00Z']), false);
+  eq('24시간 안 → 안 함', GC.needBackup(fresh, now, ['2026-12-21T13:00:00Z']), false);
+  eq('백업한 적 없고 기록 있음 → 함 · 기록 없음 → 안 함', [GC.needBackup('', now, ['2026-12-01T00:00:00Z']), GC.needBackup('', now, [])], [true, false]); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

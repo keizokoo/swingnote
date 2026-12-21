@@ -40,6 +40,7 @@ vm.createContext(G); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 
   const b = await chromium.launch();
   for (const [W, H] of [[412, 915], [360, 800]]) {
     readN = 0;
+    Object.keys(cells).forEach(k => delete cells[k]); // 폭마다 빈 서버에서 시작(2026-12-22: 자동 백업이 앱 열 때 서버 기록을 합침)
     const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, colorScheme: 'dark' });
     await ctx.route('https://cdn.jsdelivr.net/npm/@mediapipe/**', r => r.fulfill({ body: FAKE_MP, contentType: 'text/javascript' }));
     await ctx.route('https://script.google.com/**', r => { const q = r.request(); r.fulfill({ status: 200, contentType: 'application/json', body: G.doPost({ postData: { contents: q.postData() } }).text }); });
@@ -95,7 +96,9 @@ vm.createContext(G); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 
     await tapDeg(111, -0.12, 0.12);
     await p.waitForSelector('#gd-re3', { timeout: 8000 });
     log('③ 캐스팅', await p.evaluate(() => { const m = gdFO('first').metrics; return [m.tap_top.deg.toFixed(0), m.tap_p6.deg.toFixed(0), m.castLoss.toFixed(0)].join(' / '); }));
-    await shot('3b-casting-result'); await main();
+    await shot('3b-casting-result');
+    // 2026-12-22: P6 샤프트가 수평이 아니면 큰 버튼 = 다시 재기, [이대로 다음]으로 넘어갈 수 있음
+    if (await p.isVisible('#gd-p6next')) { log('③ 수평 벗어남 안내:', (await p.textContent('#gd .ai-box.hold')).trim(), '| 큰 버튼:', await p.textContent('#gd-main')); await p.click('#gd-p6next'); } else await main();
     // ④ 결과 사진 → 숫자 읽기(가짜 Gemini) → 맞아요
     await p.setInputFiles('#gd-ball-file', IN + '/ball.jpg');
     await p.waitForSelector('#gd-fix', { timeout: 30000 }); await shot('4-photo'); await main();
@@ -118,7 +121,9 @@ vm.createContext(G); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 
     log('⑦ 짝', await p.evaluate(() => gdRecs('last').map(r => r.source + '/' + r.view + '/' + r.stamp.slice(0, 6) + '/' + r.status).join(' | ')));
     await tapDeg(90, -0.08, -0.13); await p.waitForFunction(() => GD.tapPhase === 'p6' && !GD.tapWait, null, { timeout: 8000 }); await p.waitForTimeout(500);
     await tapDeg(102, -0.12, 0.12);
-    await p.waitForFunction(() => GD.sub === 'photo', null, { timeout: 8000 }); await main(); await p.setInputFiles('#gd-ball-file', IN + '/ball.jpg');
+    await p.waitForFunction(() => GD.sub === 'photo' || !!document.querySelector('#gd .ai-box.hold'), null, { timeout: 8000 });
+    if (await p.evaluate(() => GD.sub !== 'photo')) { log('⑦ 수평 벗어남 안내 뜸'); await p.click('#gd-skip'); await p.waitForFunction(() => GD.sub === 'photo', null, { timeout: 8000 }); }
+    await main(); await p.setInputFiles('#gd-ball-file', IN + '/ball.jpg');
     await p.waitForSelector('[data-gds]', { timeout: 30000 }); await p.click('[data-gds="4"]'); await p.click('#gd-best'); await p.waitForTimeout(2400); await shot('7-compare');
     log('⑦ 비교', await p.evaluate(() => JSON.stringify(GD.cmp)), '메모', await p.evaluate(() => JSON.stringify(KY.items.map(k => [k.feel, k.rating, k.symptom]))));
     await main(); await p.waitForTimeout(600); await shot('8-home-done');
