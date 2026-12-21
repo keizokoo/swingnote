@@ -19,6 +19,7 @@
  *  SHEET_ID       (선택)  : 백업 시트 ID. 비우면 이 스크립트가 붙어 있는 시트(확장 프로그램 → Apps Script로 만든 경우)
  *
  * 변경 기록
+ *  2026-12-22a AI 코칭 증상에 none(뚜렷한 증상 없음) 추가 · 측정값은 항목마다 뜻·단위가 붙어 옴(앱 2026-12-22-x와 짝)
  *  2026-12-10a 원본 드라이브 보관(driveUp·driveList·driveGet, 폴더 '스윙노트 원본') · 웹앱 주소를 브라우저로 열면 드라이브 연결 확인 · driveAuthorize(편집기 권한 허용용) (스윙노트 2026-12-10-w와 짝)
  *  2026-12-09a 백업 3세대 보관('스윙노트 백업' → '(이전1)' → '(이전2)', 같은 내용이면 안 밂) · syncList · syncDown에 gen(0~2) · 불러오기도 잠금 (스윙노트 2026-12-09-v와 짝)
  *  2026-12-06d 앱 가이드 모드 추가에 맞춰 버전만 올림. 동작 변경 없음 (스윙노트 2026-12-06-g와 짝)
@@ -26,13 +27,13 @@
  *  2026-12-06b CODE_VERSION 추가(Claude 배포기 자동 배포·PR 자동 검사용). 동작 변경 없음 (스윙노트 2026-12-06-e와 짝)
  *  2026-12-06  처음 작성 (스윙노트 2026-12-06-d와 짝)
  */
-var CODE_VERSION = '2026-12-10a'; // 배포기·PR 검사가 읽는 서버 버전(고칠 때마다 올림)
+var CODE_VERSION = '2026-12-22a'; // 배포기·PR 검사가 읽는 서버 버전(고칠 때마다 올림)
 var SERVER_VERSION = CODE_VERSION;
 var DEFAULT_MODEL = 'gemini-3.6-flash';
 var SHEET_NAME = '스윙노트 백업';
 var GEN_NAMES = [SHEET_NAME, SHEET_NAME + '(이전1)', SHEET_NAME + '(이전2)']; // 0 = 지금, 1·2 = 예전
 var CHUNK = 40000; // 시트 한 칸 5만 자 한도보다 작게
-var SYMPTOMS = ['casting', 'slice', 'fat', 'top', 'shank'];
+var SYMPTOMS = ['casting', 'slice', 'fat', 'top', 'shank', 'none']; // none = 뚜렷한 증상 없음
 var BALL_FIELDS = {
   speed: '볼 스피드(m/s)', launch: '발사각(°)', backSpin: '백스핀(rpm)', sideSpin: '사이드스핀(rpm, 오른쪽 R=+ / 왼쪽 L=−)',
   faceOpen: '페이스 각(열림 OPEN=+ / 닫힘 CLOSED=−, °)', hla: '좌우 방향각(오른쪽=+ / 왼쪽=−, °)', spinAxis: '스핀축(R=+ / L=−, °)',
@@ -104,9 +105,9 @@ function coach_(p) {
   var parts = [{ text: [
     p.prompt || '너는 골프 코치다.',
     '반드시 이 JSON 모양으로만 답하라: ' + JSON.stringify(p.schema || {}),
-    'symptom 은 ' + SYMPTOMS.join('|') + ' 중 하나. cause 는 정확히 3개 문장. key 는 15자 이하 한국어. confidence 는 0~1.',
+    'symptom 은 ' + SYMPTOMS.join('|') + ' 중 하나(뚜렷한 증상이 없으면 억지로 고르지 말고 none). cause 는 정확히 3개 문장. key 는 15자 이하 한국어. confidence 는 0~1.',
     '촬영 정보: ' + JSON.stringify(p.meta || {}),
-    '측정값(앱이 계산, 단위: cm·도): ' + JSON.stringify(p.metrics || {}),
+    '측정값(앱이 계산, 항목마다 뜻·단위·판정 포함): ' + JSON.stringify(p.metrics || {}),
     '볼 데이터: ' + JSON.stringify(p.ball || {}),
     '다음 이미지는 순서대로 ' + p.images.map(function (x) { return x.phase; }).join(', ') + ' 단계다.'
   ].join('\n') }];

@@ -56,6 +56,10 @@ const img = { phase: 'top', frame: 70, jpegBase64: 'AAAA' };
   const r = E.post({ action: 'coach', payload: { images: [img] } });
   ok('모델 바꾸기(GEMINI_MODEL) 반영', /gemini-3\.8-flash/.test(E.calls[0].url));
   ok('목록에 없는 증상(hook) → 빈 값(앱에서 판단 보류)', r.res.symptom === '' && r.res.cause.length === 3 && r.res.confidence === 0); }
+{ const E = env({ GEMINI_API_KEY: 'k' }, reply('{"symptom":"none","cause":[],"confidence":0.4}'));
+  const r = E.post({ action: 'coach', payload: { images: [img] } });
+  ok('증상 none(뚜렷한 증상 없음)은 그대로', r.res.symptom === 'none', JSON.stringify(r));
+  ok('프롬프트에 none 안내', /none/.test(JSON.parse(E.calls[0].o.payload).contents[0].parts[0].text)); }
 { const E = env({}, reply('{}')); const r = E.post({ action: 'coach', payload: { images: [img] } });
   ok('키 없으면 알기 쉬운 오류', !r.ok && /GEMINI_API_KEY/.test(r.error), r.error); }
 { const E = env({ GEMINI_API_KEY: 'k' }, { code: 429, body: { error: { message: 'quota exceeded' } } }); const r = E.post({ action: 'coach', payload: { images: [img] } });
