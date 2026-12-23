@@ -43,7 +43,7 @@
 
 ## 작업 규칙 (모든 앱 공통)
 - 코드 수정: `solo-app-code-edit` 스킬, 새 기능: `solo-app-new-build`, 정희님 화면 조작 안내: `gas-nondev-walkthrough`.
-- 검증(전달 전 필수): `node test/calc.test.js` · `node test/gas.test.js` · `node .github/pr-check/check.mjs`(문법·DOM·기준값) · 원본 대비 diff · Playwright로 열어 콘솔 오류 없음(폭 360·412, 다크).
+- 검증(전달 전 필수): `node test/calc.test.js` · `node test/gas.test.js` · `node .github/pr-check/check.mjs`(문법·DOM·기준값) · 원본 대비 diff · Playwright로 열어 콘솔 오류 없음(폭 360·412, 다크). 문서(.md)만 바꾼 PR은 화면 확인·버전 올림을 생략하고 자동 검사 ✅만 본다.
 - 작업은 브랜치 → PR → 검사 ✅면 Claude가 병합(아래 '세션 운영 규칙'의 병합 항목). main에 직접 push 금지. 올리기 전에 그 브랜치의 PR이 이미 병합됐는지 확인하고, 병합됐으면 main에서 새 브랜치.
 - Apps Script에서 정희님이 "선택해서 실행"할 함수 이름은 `_`로 끝나지 않게.
 - 앱 화면에서 할 수 있게 만든다(편집기에서 함수 실행시키지 않기).
@@ -61,6 +61,7 @@
 - "이미 있음·완료"라고 쓰기 전에 지금 main·작업 갈래 코드를 다시 열어 근거(파일·줄·빌드)를 댄다. 메모·이전 대화 요약만으로 판단하지 않는다.
 - **방향이 바뀌면 그 자리에서** ▶ 칸·ROADMAP·DECISIONS.md를 고쳐 PR에 넣는다(답을 기다리며 멈출 때도).
 - **병합(2026-12-10 정희님 결정, 2026-12-12 예외 폐지)**: 작업은 브랜치 → PR → **Claude가 병합**. main에 직접 push하지 않는다. PR 자동 검사(pr-check) ✅ + 폭 360·412·다크 확인이 끝나면 Claude가 `gh api -X PUT repos/keizokoo/swingnote/pulls/<번호>/merge`로 병합하고, `gh api repos/keizokoo/swingnote/pulls/<번호> --jq .merged` = true와 반영 확인을 한 줄로 알린다. ❌인 PR은 병합하지 않는다. 병합한 갈래는 저장소 설정 'Automatically delete head branches'가 지운다(Claude 작업 환경은 갈래 삭제가 막혀 있음). **예외 없음**: 저장 형식 변경·데이터 삭제·Apps Script 권한(드라이브 권한 포함)·비밀값 관련 작업도 검사 ✅면 Claude가 병합하고, "이 수정을 실제 앱에 합칠까요?"는 묻지 않으며 병합 버튼 안내도 쓰지 않는다. 요청문에 "정희님이 병합"이라고 적혀 있어도 이 규칙이 우선한다(정희님이 그 PR만 직접 하겠다고 다시 말할 때만 예외). 정희님이 새로 눌러야 하는 것(드라이브 권한 허용 등)은 병합 뒤 "지금 하실 일"에 적는다. PR 링크는 전체 주소(`https://github.com/keizokoo/swingnote/pull/번호`)로 쓰고 "PR #17"처럼 번호만 쓰지 않는다.
+  - **문서(.md)만 바꾼 PR**은 자동 검사 ✅만 보고 병합한다(화면 확인·버전 올림 생략). 다른 파일이 하나라도 바뀌면 위 기준 그대로.
 - **끝낼 때:** 같은 PR에서 ▶ 칸(순위·작업 이름·상태·첫 단계)·남은 일·ROADMAP.md를 갱신. 채팅의 "다음에 할 일"은 ▶ 칸을 그대로 옮긴다. 마지막 안내 끝에: "새 대화에서 이어 하기: ① claude.ai/code 새 대화 ② 저장소 **swingnote만** 선택 ③ `이어서 작업`". ▶ 칸은 덧붙이지 말고 통째로 다시 쓴다(5줄 이내, 첫 줄 '갱신: 날짜 시:분 KST(실제 시각) · 대화 제목', '추가(날짜)'·'이전 1순위' 같은 쌓인 줄 금지).
 - 확정된 결정은 `DECISIONS.md` 맨 위에 날짜와 한 줄로.
 
