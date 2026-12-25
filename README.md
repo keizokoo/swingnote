@@ -37,6 +37,6 @@ AI·숫자 읽기·시트 백업은 구글 Apps Script 웹앱(`gas/Code.gs`) →
 고속 촬영(fps > 45, GDR 120fps): 창 크기를 fps/30배로 넓히고, 톱 정지 구간은 높이차 15%, 피니시는 '임팩트 뒤 손이 가장 높은 높이에 처음 도달 + 0.33초'(프레임마다 인식 흔들림 때문). 빠른 분석: 4프레임마다 1차 → 다운스윙 앞 0.9초~임팩트 뒤 0.15초만 전부 인식(480 → 약 216장).
 
 ## 서버 연결(플랜 A: Apps Script → Gemini)
-- 스크립트 속성: `GEMINI_API_KEY`(필수) · `APP_TOKEN`(권장, 앱 설정의 '앱 비밀번호'와 같게) · `GEMINI_MODEL`(선택, 기본 `gemini-3.6-flash`) · `SHEET_ID`(선택)
+- 스크립트 속성: `GEMINI_API_KEY`(필수) · `APP_TOKEN`(권장, 앱 설정의 '앱 비밀번호'와 같게) · `GEMINI_MODEL`(선택, 기본 `gemini-3.6-flash`) · `SHEET_ID`(선택 — 없고 붙은 시트도 없으면 '스윙노트' 시트를 자동으로 만듦)
 - 앱 → 서버: `POST text/plain` JSON `{action, token, …}` (브라우저 사전 확인 없이 통과)
 - 서버 주소·앱 비밀번호는 `swn_server_v1`(이 기기에만, 백업·내보내기에 안 들어감)

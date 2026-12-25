@@ -2,7 +2,8 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'gas', 'Code.gs'), 'utf8');
 let pass = 0, fail = 0; const ok = (name, c, extra) => { c ? pass++ : fail++; console.log((c ? '✅ ' : '❌ ') + name + (extra ? ' — ' + extra : '')); };
-function env(props, geminiReply){
+function env(props, geminiReply, opt){
+  const created = [];
   const sheets = {}; const calls = []; const drive = fakeDrive();
   const mkSheet = () => { const cells = {};
   const range = (a1, r, c, nr, nc) => ({
@@ -16,14 +17,15 @@ function env(props, geminiReply){
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
     DriveApp: drive.api, Utilities: { base64Decode: t => [...Buffer.from(t, 'base64')], base64Encode: b => Buffer.from(b).toString('base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ text: t }) }) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => book, openById: () => null, flush(){} },
-    LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => (opt && opt.standalone ? null : book), openById: id => (id === 'new-' + created.length ? book : null),
+      create: name => { created.push(name); book.getId = () => 'new-' + created.length; return book; }, flush(){} },
+    LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }), getUserLock: () => ({ waitLock(){}, releaseLock(){} }) },
     UrlFetchApp: { fetch(url, o){ calls.push({ url, o }); const r = typeof geminiReply === 'function' ? geminiReply(url, o) : geminiReply; return { getResponseCode: () => r.code || 200, getContentText: () => JSON.stringify(r.body) }; } },
     console
   };
   vm.createContext(ctx); vm.runInContext(src, ctx);
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).text);
-  return { post, calls, sheets, drive, get: () => JSON.parse(ctx.doGet({}).text), get cells(){ return Object.assign({}, ...Object.values(sheets).map(x => x.cells)); } };
+  return { post, calls, sheets, drive, created, get: () => JSON.parse(ctx.doGet({}).text), get cells(){ return Object.assign({}, ...Object.values(sheets).map(x => x.cells)); } };
 }
 // 가짜 드라이브: 폴더·파일(휴지통 표시 포함). 반복자는 Apps Script처럼 hasNext/next
 function fakeDrive(){
@@ -113,4 +115,10 @@ const img = { phase: 'top', frame: 70, jpegBase64: 'AAAA' };
   ok('없는 조각 받기 → 알기 쉬운 오류', /조각이 없어요/.test(E.post({ action: 'driveGet', rid: 'sw1', kind: 'ball', part: 1, total: 1 }).error || ''));
   const old = props.DRIVE_FOLDER_ID; delete E.drive.all[old]; E.drive.root.kids = E.drive.root.kids.filter(x => x.id !== old);
   ok('보관 폴더가 지워졌으면 새로 만듦(목록은 빈 것)', E.post({ action: 'driveList', rid: 'sw1' }).ok && props.DRIVE_FOLDER_ID !== old); }
+// 붙은 시트가 없는 단독 스크립트: '스윙노트' 시트를 한 번만 만들고 SHEET_ID로 다시 씀
+{ const props = {}; const E = env(props, reply('{}'), { standalone: true });
+  const up = E.post({ action: 'syncUp', data: { app: 'swingnote', n: 1 } }), down = E.post({ action: 'syncDown' });
+  E.post({ action: 'syncList' });
+  ok('단독 스크립트: 시트를 만들어 백업·불러오기', up.ok && down.ok && down.data.n === 1, JSON.stringify([up, down]));
+  ok('단독 스크립트: 시트는 한 번만 만듦', E.created.length === 1 && E.created[0] === '스윙노트' && props.SHEET_ID === 'new-1', JSON.stringify(E.created)); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

@@ -16,9 +16,10 @@
  *  GEMINI_API_KEY (필수)  : Google AI Studio에서 만든 키
  *  APP_TOKEN      (선택)  : 앱 설정의 '앱 비밀번호'와 같은 아무 문자열. 넣으면 이 값이 맞는 요청만 받는다. 정희님 결정(2026-12-09): 안 씀(수용된 위험 — 주소가 새면 남이 AI·백업을 쓸 수 있음)
  *  GEMINI_MODEL   (선택)  : 기본 gemini-3.6-flash
- *  SHEET_ID       (선택)  : 백업 시트 ID. 비우면 이 스크립트가 붙어 있는 시트(확장 프로그램 → Apps Script로 만든 경우)
+ *  SHEET_ID       (선택)  : 백업 시트 ID. 비우면 이 스크립트가 붙어 있는 시트, 붙은 시트가 없으면 '스윙노트' 시트를 새로 만들고 여기에 저장
  *
  * 변경 기록
+ *  2026-12-25a 백업 시트가 없으면 '스윙노트' 시트를 자동으로 만듦(단독 스크립트에서 백업이 늘 실패하던 문제) (스윙노트 2026-12-25-y와 짝)
  *  2026-12-22a AI 코칭 증상에 none(뚜렷한 증상 없음) 추가 · 측정값은 항목마다 뜻·단위가 붙어 옴(앱 2026-12-22-x와 짝)
  *  2026-12-10a 원본 드라이브 보관(driveUp·driveList·driveGet, 폴더 '스윙노트 원본') · 웹앱 주소를 브라우저로 열면 드라이브 연결 확인 · driveAuthorize(편집기 권한 허용용) (스윙노트 2026-12-10-w와 짝)
  *  2026-12-09a 백업 3세대 보관('스윙노트 백업' → '(이전1)' → '(이전2)', 같은 내용이면 안 밂) · syncList · syncDown에 gen(0~2) · 불러오기도 잠금 (스윙노트 2026-12-09-v와 짝)
@@ -27,9 +28,10 @@
  *  2026-12-06b CODE_VERSION 추가(Claude 배포기 자동 배포·PR 자동 검사용). 동작 변경 없음 (스윙노트 2026-12-06-e와 짝)
  *  2026-12-06  처음 작성 (스윙노트 2026-12-06-d와 짝)
  */
-var CODE_VERSION = '2026-12-22a'; // 배포기·PR 검사가 읽는 서버 버전(고칠 때마다 올림)
+var CODE_VERSION = '2026-12-25a'; // 배포기·PR 검사가 읽는 서버 버전(고칠 때마다 올림)
 var SERVER_VERSION = CODE_VERSION;
 var DEFAULT_MODEL = 'gemini-3.6-flash';
+var BOOK_NAME = '스윙노트'; // 시트가 없을 때 새로 만드는 파일 이름
 var SHEET_NAME = '스윙노트 백업';
 var GEN_NAMES = [SHEET_NAME, SHEET_NAME + '(이전1)', SHEET_NAME + '(이전2)']; // 0 = 지금, 1·2 = 예전
 var CHUNK = 40000; // 시트 한 칸 5만 자 한도보다 작게
@@ -143,10 +145,19 @@ function readBall_(req) {
 
 /* ===== 백업: A1 = 저장 시각, B1 = 조각 수, A2부터 '#번호|' + 4만 자 조각 ===== */
 function book_() {
-  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
-  var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) throw new Error('백업 시트를 찾지 못했어요(시트에서 확장 프로그램 → Apps Script로 만들거나 SHEET_ID를 넣어 주세요)');
-  return ss;
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) return ss;
+  // 시트에 붙지 않은 단독 스크립트: 처음 한 번 시트 '스윙노트'를 만들고 SHEET_ID를 기억(백업 잠금과 따로 잠가 두 개가 생기지 않게)
+  var lock = LockService.getUserLock(); lock.waitLock(20000);
+  try {
+    id = props.getProperty('SHEET_ID');
+    if (id) return SpreadsheetApp.openById(id);
+    ss = SpreadsheetApp.create(BOOK_NAME);
+    props.setProperty('SHEET_ID', ss.getId());
+    return ss;
+  } finally { lock.releaseLock(); }
 }
 function sheet_(gen) { var ss = book_(), name = GEN_NAMES[gen || 0]; return ss.getSheetByName(name) || ss.insertSheet(name); }
 function gen_(g) { g = Number(g) || 0; if (g < 0 || g > 2 || g !== Math.floor(g)) throw new Error('백업 세대는 0~2만 있어요'); return g; }
