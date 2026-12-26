@@ -242,4 +242,15 @@ eq('none + 뚜렷한 근거 → 판단 보류', GC.consistency('none', [{ id: 'c
   eq('바뀐 것 없음 → 안 함', GC.needBackup(old, now, ['2026-12-19T00:00:00Z']), false);
   eq('24시간 안 → 안 함', GC.needBackup(fresh, now, ['2026-12-21T13:00:00Z']), false);
   eq('백업한 적 없고 기록 있음 → 함 · 기록 없음 → 안 함', [GC.needBackup('', now, ['2026-12-01T00:00:00Z']), GC.needBackup('', now, [])], [true, false]); }
+// 26) 내 영상 위 '지금 → 여기로'(가짜 좌표, 화면 100×100)
+{ const lm = (hx, hy) => { const a = Array.from({ length: 33 }, () => [.5, .5]); Object.assign(a, { 11: [.55, .3], 12: [.45, .3], 23: [.54, .6], 24: [.46, .6], 15: [hx, hy], 16: [hx, hy] }); return a; }, r2 = x => x && [x.now, x.to].map(p => p.map(v => +v.toFixed(2)));
+  eq('P6: 손이 높으면 골반 높이·뒤쪽 골반 앞으로', r2(GC.fixTarget('early', { lm: lm(.35, .45), W: 100, H: 100 })), [[.35, .45], [.46, .6]]);
+  eq('P6: 이미 골반 높이면 표시 없음', GC.fixTarget('early', { lm: lm(.45, .6), W: 100, H: 100 }), null);
+  eq('임팩트: 어드레스 자리 + 몸통 10%(0.03)', r2(GC.fixTarget('flip', { lm: lm(.44, .6), lmA: lm(.5, .6), W: 100, H: 100 })), [[.44, .6], [.53, .6]]);
+  eq('임팩트: 왼손잡이는 반대쪽', r2(GC.fixTarget('flip', { lm: lm(.56, .6), lmA: lm(.5, .6), hand: 'L', W: 100, H: 100 })), [[.56, .6], [.47, .6]]);
+  const t = GC.fixTarget('hinge', { tap: { grip: [.5, .5], sh: [.7, .5], head: [.3, .5] }, W: 100, H: 100 }), ang = Math.atan2(Math.abs(t.to[1] - .5), t.to[0] - .5) * 180 / Math.PI;
+  eq('톱: 180° → 목표 100° 자리, 길이 그대로', [Math.round(ang), +Math.hypot(t.to[0] - .5, t.to[1] - .5).toFixed(2)], [100, .2]);
+  eq('관절·2탭 없으면 표시 없음', [GC.fixTarget('early', {}), GC.fixTarget('hinge', {}), GC.fixTarget('flip', { lm: lm(.4, .6) })], [null, null, null]); }
+// 27) 3D 파일 번호: 앱(G3_V)과 서비스워커(G3_CACHE)가 같아야 폰이 새 그림을 받음
+{ const rd = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'); eq('G3_V = G3_CACHE', (rd('sw.js').match(/swingnote-g3d-(\w+)/) || [])[1], (rd('src/app.html').match(/G3_V = '(\w+)'/) || [0, 'x'])[1]); }
 console.log(`\n${pass}개 통과 / ${fail}개 실패`); process.exit(fail ? 1 : 0);

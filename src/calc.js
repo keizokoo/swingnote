@@ -414,6 +414,28 @@ const GC = (() => {
     else if (cause && cause.id === 'flip') next = `임팩트 손 ${m.impHand.toFixed(2)} → ${Math.min(T.impHand[0], m.impHand + 0.05).toFixed(2)}`;
     return { items, cause, known, next, T };
   }
+  // [2026-12-27] 내 영상 위 '지금 → 여기로' 자리(0~1 화면 비율). id = 원인, o = { lm: 그 장면 관절, lmA: 어드레스 관절, tap: 2탭 {grip, head, sh}, hand, W, H, T }
+  //   early(P6): 손을 골반 높이·뒤쪽 골반 앞으로 · hinge(톱): 헤드를 목표 각까지(팔 쪽으로 더 접힌 자리) · flip(임팩트): 손을 어드레스 자리보다 몸통 10%만큼 목표 쪽으로
+  function fixTarget(id, o){
+    o = o || {}; const lmA = o.lmA, T = Object.assign({}, CAST_T, o.T || {}), W = o.W || 1, H = o.H || 1, lm = o.lm, tap = o.tap, lft = o.hand === 'L';
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ok = l => l && l[11] && l[12] && l[23] && l[24] && l[15] && l[16], wr = lft ? 16 : 15;
+    if (id === 'hinge') {
+      if (!tap || !tap.grip || !tap.head || !tap.sh) return null;
+      const g = [tap.grip[0] * W, tap.grip[1] * H], h = [tap.head[0] * W - g[0], tap.head[1] * H - g[1]], s = [tap.sh[0] * W - g[0], tap.sh[1] * H - g[1]];
+      const a = Math.atan2(h[1], h[0]), b = Math.atan2(s[1], s[0]); let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const goal = T.topDeg[0] * Math.PI / 180; if (Math.abs(d) <= goal) return null;
+      const n = b + Math.sign(d) * goal, r = Math.hypot(h[0], h[1]);
+      return { now: [tap.head[0], tap.head[1]], to: [(g[0] + r * Math.cos(n)) / W, (g[1] + r * Math.sin(n)) / H], pivot: [tap.grip[0], tap.grip[1]] };
+    }
+    if (!ok(lm)) return null;
+    const now = [lm[wr][0], lm[wr][1]], hp = mid(lm[23], lm[24]);
+    if (id === 'early') { const to = [lm[lft ? 23 : 24][0], hp[1]]; return to[1] - now[1] > 0.01 ? { now: tap && tap.grip ? tap.grip.slice() : now, to } : null; }
+    if (id === 'flip') {
+      if (!ok(lmA)) return null; const lmH = mid(lmA[23], lmA[24]), sh = mid(lm[11], lm[12]), t = Math.hypot((sh[0] - hp[0]) * W, (sh[1] - hp[1]) * H), dir = lft ? -1 : 1;
+      const x = hp[0] + (lmA[wr][0] - lmH[0]) + dir * 0.1 * t / W; return (x - now[0]) * dir > 0.005 ? { now, to: [x, now[1]] } : null;
+    }
+    return null;
+  }
   // [2026-12-09] 캐스팅 판정 신호(진단 카드·가이드 신호등·AI 일치 판정이 같은 값을 씀). 원인 🔴 = 1(뚜렷), 🟡 = 0.25(약함), 원인 없음 = null
   function castSig(rep){
     if (!rep || !rep.cause) return null; const c = rep.cause;
@@ -518,7 +540,7 @@ const GC = (() => {
     if (noSrc) warns.push(`근거 시각이 없는 항목 ${noSrc}개 — 카드에 '시각 모름'으로 보여요.`);
     return { errors, warns, lesson: errors.length ? null : lesson };
   }
-  return { ymd, localStamp, needBackup, aiMetrics, restoreItems, restoreCfg, LM, castNums, castReport, castSig, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView, lessonText, normLesson, ytId };
+  return { ymd, localStamp, needBackup, aiMetrics, restoreItems, restoreCfg, LM, castNums, castReport, castSig, fixTarget, CAST_T, repeatFactor, poseLook, personBox, pickPerson, median, interp, median3, meanK, detectPhases, phaseIssues, shaftTilt, p6Check, metricState, trend, jump, candScore, denseWindow, seriesFrom, angleAt, angle3, normDeg, yaw, rotations, headMove, castingLoss, judge, consistency, mergeById, mergeCfg, parseName, viewScore, pairView, soloView, lessonText, normLesson, ytId };
 })();
 // </CALC>
 if (typeof module !== 'undefined') module.exports = GC;

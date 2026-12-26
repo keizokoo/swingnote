@@ -35,6 +35,7 @@
 - 원본 드라이브 보관(2026-12-10-w, 서버 2026-12-10a): 서버 `driveUp_`·`driveList_`·`driveGet_`(종류 `DRIVE_KINDS` video·poses·ball·imgs, 파일 이름 `종류.001of003`, 첫 조각 올릴 때 옛 조각 휴지통, 폴더 id는 스크립트 속성 `DRIVE_FOLDER_ID`), `doGet`이 드라이브 연결 확인(브라우저로 열면 권한 허용 화면), 편집기용 `driveAuthorize`. 앱 `drvUpAll`·`drvDownAll`(5MB `DRV_PART`, `rec.drive[종류] = {size,total,at}`, 크기 같으면 건너뜀, `DrvBusy`), `CFG.driveOn`이면 `syncUp` 뒤 자동(되돌리기 중 `Rst`면 생략). 원본 지우기(`cleanVideos`)는 드라이브에 없는 것 경고.
 - 캐스팅 각도는 정면(FO) 영상만 믿는다. 뒤쪽(DTL)은 짝 정면 값을 쓴다. 짝: QED는 파일 이름 시각, GDR은 불러올 때 체크.
 - 앞/뒤(FO/DTL) 판별(2026-12-06-h): 불러올 때는 파일 순서로 임시 지정 → 분석 때 `GC.viewScore`(어깨·골반 가로 폭 ÷ 몸통)로 `autoView`가 다시 정함(짝은 비교, 혼자는 0.6/0.35). 직접 고르면 `viewSet`이라 덮지 않음. (r) `fixViews()`가 앱 열 때·분석 뒤 자세와 반대인 기록을 바로잡음(`viewSet`이어도 `viewByPose().strong` = 짝 차이 ≥0.3·혼자 ≥0.55/≤0.2면), 자세와 반대로 손으로 고르면 confirm → `viewForce`. 혼자 기준 0.5/0.35. 같은 영상(이름·크기) 또 불러오면 confirm.
+- 3D 골퍼(2026-12-27-z): 원본 `src/g3d/`(swing.js 스윙 10단계·잘못 3가지, poses.js 드릴 자세, scene.js 사람·배경, main.js `G3D.draw`) → `tools/g3d_build.sh`로 `g3d/g3d.js`. **g3d 파일을 바꾸면 앱 `G3_V`와 sw.js `G3_CACHE` 번호를 같이 올린다**(저장본 먼저라 안 올리면 옛 그림). WebGL 화면은 하나를 나눠 씀 — 그림마다 새로 만들지 말 것. 드릴 = `CAST_DRILL`+`DRILL3`(seq 5번째 칸 = [볼 곳, 표시 글]), 증상 `SYM_DRILL`, 레슨 단계 `LESSON3`(영상 id + 단계 이름의 낱말이 맞을 때만)·`KEY3`(새 레슨 낱말 찾기), 비교·연습 순서 보충 `LESSON_NOTE`(저장 안 함). 고칠 곳 = `FX`·`fxBox`, 영상 위 표시 = `GC.fixTarget`·`#stage-fix`(판정된 값·정면·그 장면만, 저장 사진·AI에는 안 들어감). 붉은 자세 크기는 `fxK`가 내 각도에 맞춤. 자동 추출 중(`AnBusy`)엔 안 그림. 막대 그림 `figSvg`는 3D 불가 때 대체라 지우지 말 것. e2e `test/e2e_3d.playwright.js`(0·1·2·x로 나눠 돌림).
 - AI 응답은 `normAi`(앱)·`normCoach_`(서버) 두 곳에서 모양을 정리. 측정값과 어긋나면 "판단 보류".
 - 저장 키 접두사 `swn_`(이름 바꾸면 이전 코드 필수), IndexedDB `swingnote`(videos·poses·imgs·ball). 병합은 `GC.mergeById`(id + u + del).
 - 가이드 모드(2026-12-06-g): 코드 블록 `/* ===== 가이드 모드` (함수·id·CSS 모두 `gd` 접두사). 분석·2탭·숫자 읽기·AI는 기존 함수를 그대로 부르고, 2탭 때는 `#stage`를 가이드 안으로 잠시 옮겼다 되돌림(`GdStage`). 진행 `swn_guide_v1`(오늘 날짜만), 처음 안내 `swn_guide_tips_v1`, 드릴 결과는 처음 스윙 기록의 `practice` 칸, 세트 수·소리는 `CFG.gdSets`·`CFG.gdVoice`. e2e: `test/e2e_guide.playwright.js`(가짜 자세 인식), 확정 시연본 `docs/guide-demo.html`.
@@ -69,7 +70,7 @@
 - 확정된 결정은 `DECISIONS.md` 맨 위에 날짜와 한 줄로.
 
 ## ▶ 이어서 할 일
-- 갱신: 2026-12-26 23:06 KST · 대화 "눌러보는 화면 제안"(문서만). 스윙 비교 먼저 진행 확정, 조건 있음: 정희님 시안 확정 답 — https://claude.ai/artifact/RdLJYB6nFE53JNAyY5bAJu (평면 그림은 품질 지적으로 접고 3D 골퍼로 교체: three.js + MakeHuman CC0 인체, 시안 파일 swing.js·scene.js·golfer.js에서 옮김). 내 영상 위 표시 + 3D 시범, 고칠 것 하나만. 저장된 `poses`엔 클럽이 없어 톱·P6 2탭만 숫자. 내 자세를 3D에 입히기는 미시험.
+- 갱신: 2026-12-26 23:22 KST · 대화 "3D 골퍼 넣기"(앱 2026-12-27-z, 서버 변경 없음). 바로 시작: 없음.
 1. **드라이브 권한 허용 → 원본 올리기** — 조건 있음(정희님): Apps Script '스윙노트' → 함수 driveAuthorize → 실행 → 허용 → 앱 설정 [지금 백업] ✅ · [원본 올리기] ✅ · [드라이브에서 원본 받기] 확인.
 2. **배포기 새 버전 배포** — 조건 있음(정희님): 배포 관리 → 연필 → 새 버전 → 배포.
 3. **Gemini 레슨 첫 시험·찍어치기 확인** — 조건 있음: [레슨 N] → [📺 레슨 붙여넣기] → Gemini에 `https://youtu.be/lP5j_D1gvk0` → [검사] · 찍어치기 시트 ▶ 시각 확인 → [확인했어요].
@@ -77,6 +78,7 @@
 
 ## 남은 일
 - [Claude] (나중) 점수가 거의 같고 둘 다 낮은 짝 영상은 `fixViews`가 부를 때마다 앞/뒤를 맞바꿀 수 있음(2026-12-22 e2e 조사 중 발견, 실제 영상은 점수 차가 커서 해당 없음)
+- [Claude] 말씀 없으면 2027-01-03 삭제: 폰에서 3D 그림이 부드럽게 움직이는지(12/27-z, 실제 폰은 시험 못 함)
 - [Claude] (나중) 왼쪽 휨(hook) 전용 드릴 만들기
 - [Claude] (나중) 기록 삭제 때 드라이브 원본도 지우기 · 드라이브 사용량 표시
 - [사용자] 드라이브 권한 허용 → 원본 올리기(▶ 1)

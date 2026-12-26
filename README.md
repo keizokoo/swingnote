@@ -8,6 +8,7 @@ AI·숫자 읽기·시트 백업은 구글 Apps Script 웹앱(`gas/Code.gs`) →
 |---|---|
 | `index.html` | 앱 본체(조립 결과물). 하단 설정 탭에 앱 버전 표시 |
 | `sw.js` · `manifest.json` · `icon-192/512.png` | PWA(오프라인 화면 + MediaPipe 파일 저장) |
+| `g3d/` · `src/g3d/` | 3D 골퍼(드릴·기준 자세·고칠 곳 그림). 앱에서 필요할 때만 불러옴. 원본 `src/g3d/*.js` → `tools/g3d_build.sh`, 출처는 `g3d/LICENSE.txt` |
 | `src/app.html` · `src/calc.js` · `src/build.py` | 원본. `python3 src/build.py` → `index.html` (`// <CALC>` 블록을 끼워 넣음) |
 | `test/calc.test.js` | CALC 손계산 + 실제 영상 4개(QED 2·GDR 2) 단계 기준값 대조 51개 — `node test/calc.test.js` |
 | `test/gas.test.js` | `gas/Code.gs`를 가짜 Apps Script 환경에서 실행 39개 — `node test/gas.test.js` |
