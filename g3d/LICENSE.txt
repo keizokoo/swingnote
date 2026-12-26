@@ -1,0 +1,4 @@
+3D 골퍼 파일 출처
+- 인체·옷·머리 모양과 질감: MakeHuman 기본 자산 (CC0 1.0, 자유 이용) — src/g3d/golfer.js, skin.jpg, cloth*.jpg, shoes.jpg, hair.png, brow.png, eye.png
+- three.js r170 (MIT License, Copyright © 2010-2024 three.js authors) — g3d.js 안에 묶여 있음. https://github.com/mrdoob/three.js/blob/r170/LICENSE
+- 하늘·잔디(sky.jpg, grass.jpg)와 자세·드릴: 직접 만든 것(tools/g3d_bake.js, src/g3d/)
