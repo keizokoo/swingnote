@@ -1,4 +1,4 @@
-// 2026-12-06-g 가이드 모드 e2e: [▶ 오늘 연습 시작] → ①~⑦ 끝까지 → 이어서 하기 → 단계별 스크린샷(360·412, 다크)
+// 연습 흐름 e2e(2026-12-27-aa): 첫 정리(영상 → 각도 → 사진 → 결과) → 연습 → 다음 날처럼 [바로 연습] → 지난 결과 · 폭 360·416·933(접힘·펼침), 다크
 // 실행: python3 -m http.server 8765 (저장소 맨 위) 를 띄운 뒤  node test/e2e_guide.playwright.js <영상 폴더> <스크린샷 폴더>
 //  - 영상 폴더: QED_20251022120747045_15753.mp4(뒤쪽)·QED_20251022120747324_06819.mp4(정면)·gdr_a.mp4·gdr_b.mp4·ball.jpg
 //  - 자세 인식(MediaPipe)은 가짜: 실제 영상에서 뽑은 손목 높이·움직임량(test/fixtures/series.json)으로 관절 좌표를 만들어 돌려줌
@@ -38,10 +38,10 @@ vm.createContext(G); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 
 
 (async () => {
   const b = await chromium.launch();
-  for (const [W, H] of [[412, 915], [360, 800]]) {
+  for (const [W, H] of [[416, 720], [360, 800], [933, 704]]) {
     readN = 0;
-    Object.keys(cells).forEach(k => delete cells[k]); // 폭마다 빈 서버에서 시작(2026-12-22: 자동 백업이 앱 열 때 서버 기록을 합침)
-    const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, colorScheme: 'dark' });
+    Object.keys(cells).forEach(k => delete cells[k]);
+    const ctx = await b.newContext({ viewport: { width: W, height: H }, colorScheme: 'dark' });
     await ctx.route('https://cdn.jsdelivr.net/npm/@mediapipe/**', r => r.fulfill({ body: FAKE_MP, contentType: 'text/javascript' }));
     await ctx.route('https://script.google.com/**', r => { const q = r.request(); r.fulfill({ status: 200, contentType: 'application/json', body: G.doPost({ postData: { contents: q.postData() } }).text }); });
     await ctx.addInitScript(fx => { window.__FX = JSON.parse(fx); }, FX);
@@ -49,110 +49,98 @@ vm.createContext(G); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 
     p.on('console', m => { if (m.type() === 'error') errors.push(W + ': ' + m.text()); });
     p.on('pageerror', e => errors.push(W + ' pageerror: ' + e.message)); p.on('dialog', d => d.accept());
     await p.goto('http://localhost:8765/');
-    // 시드(한 번만): 서버 주소, 최근 30일 7I 기록 3개(거리 신호등 비교용)
-    await p.evaluate(() => {
-      localStorage.clear();
-      localStorage.setItem('swn_server_v1', JSON.stringify({ url: 'https://script.google.com/macros/s/TESTDEPLOYID_abc123/exec', token: 'pw1234' }));
-      const d = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
-      localStorage.setItem('swn_analyses_v1', JSON.stringify({ items: [129, 131, 130].map((c, i) => ({ id: 'seed' + i, name: 'seed' + i + '.mp4', source: 'QED', club: '7I', view: 'DTL', stamp: '', date: d(3 + i), time: '19:00', fps: 30, metrics: {}, ball: { carry: c }, status: 'done', hasVideo: false, u: new Date().toISOString() })), del: {} }));
-    });
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('swn_server_v1', JSON.stringify({ url: 'https://script.google.com/macros/s/TESTDEPLOYID_abc123/exec', token: 'pw1234' })); });
     await p.reload(); await p.waitForTimeout(600);
-    const shot = async n => { await p.waitForTimeout(350); await p.screenshot({ path: `${OUT}/${n}_${W}.png` }); log(W, 'shot', n); };
+    const shot = async n => { await p.waitForTimeout(900); await p.screenshot({ path: `${OUT}/${n}_${W}.png` }); };
     const main = () => p.click('#gd-main');
+    const ok = (name, v, extra) => { log(W, v ? '✅' : '❌', name, v ? '' : JSON.stringify(extra || '')); if (!v) errors.push(W + ' 실패: ' + name); };
+    const over = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    // 영상 칸이 화면(위 막대 아래 ~ 아래 버튼 위) 안에 다 들어오는지
+    const fits = () => p.evaluate(() => { const a = document.querySelector('#gd .gd-stg').getBoundingClientRect(), bd = document.getElementById('gd-body').getBoundingClientRect(); return { h: Math.round(a.height), room: Math.round(bd.height), ok: a.height <= bd.height + 1 }; });
     const tap = async (nx, ny) => { const bb = await p.locator('#stage-cv').boundingBox(); await p.mouse.click(bb.x + nx * bb.width, bb.y + ny * bb.height); await p.waitForTimeout(450); };
-    // 원하는 팔-클럽 각(°)이 나오게 그립·헤드 위치를 계산해서 탭(어깨 = 가짜 자세 인식의 왼어깨)
     const tapDeg = async (deg, gdx, gdy) => {
       const pts = await p.evaluate(([deg, gdx, gdy]) => { const sh = Det.poses[Det.frame].lm[11], W = 640, H = 720, g = [sh[0] + gdx, sh[1] + gdy];
         const v = [(sh[0] - g[0]) * W, (sh[1] - g[1]) * H], a = Math.atan2(v[1], v[0]) - deg * Math.PI / 180, L = 170;
         return [g, [g[0] + Math.cos(a) * L / W, g[1] + Math.sin(a) * L / H]]; }, [deg, gdx, gdy]);
-      log('  탭 좌표', JSON.stringify(pts.map(q => q.map(x => +x.toFixed(3)))), '어깨', JSON.stringify(await p.evaluate(() => Det.poses[Det.frame].lm[11])));
+      await p.locator('#stage-cv').scrollIntoViewIfNeeded();
       for (const q of pts) await tap(q[0], q[1]);
-      log('  탭 뒤', JSON.stringify(await p.evaluate(() => ({ tap: Det.tap, ph: GD.tapPhase, wait: GD.tapWait, m: Object.keys(Det.rec.metrics) }))));
     };
-    const sub = () => p.evaluate(() => GD && GD.step + ':' + GD.sub);
-    await shot('0-home');
-    await p.click('#gd-go');
-    // ① 영상 넣기
-    await p.setInputFiles('#gd-file', [IN + '/QED_20251022120747045_15753.mp4', IN + '/QED_20251022120747324_06819.mp4']);
-    await p.waitForSelector('#gd-c-club'); await shot('1-video');
-    log('① 자동: ', await p.evaluate(() => gdRecs('first').map(r => r.source + '/' + r.club + '/' + r.view + '/' + r.stamp).join(' | ')));
-    await main();
-    // ② 분석(가짜 자세 인식) → 신뢰 낮으면 톱·임팩트 확인
-    await p.waitForFunction(() => GD.step === 2 && ['conf', 'ok', 'fail'].includes(GD.sub), null, { timeout: 120000, polling: 300 });
-    log('② 결과', await sub(), await p.evaluate(() => JSON.stringify(gdRecs('first').map(r => [r.view, r.phases, r.conf]))));
-    if (await p.evaluate(() => GD.sub === 'conf')) { await p.waitForTimeout(800); await p.click('#gd-fr'); await p.waitForTimeout(300); await p.click('#gd-fl'); await shot('2-analysis'); await main(); await p.waitForTimeout(800); if (await p.evaluate(() => GD.sub === 'conf')) await main(); }
-    await p.waitForSelector('.gd-ph6'); if (!fs.existsSync(`${OUT}/2-analysis_${W}.png`)) await shot('2-analysis');
-    // 신뢰가 낮을 때의 질문 화면도 확인(신뢰 값을 낮춰서 ② 결과를 다시 그림): 톱 → ▶ 한 칸 고쳐 맞아요 → 임팩트 맞아요
-    await p.evaluate(() => { gdMainRec('first').conf = 0.3; GD.sub = ''; gdRender(); });
-    await p.waitForSelector('#gd-fr', { timeout: 20000 }); await p.waitForTimeout(800); await p.click('#gd-fr'); await p.waitForTimeout(500); await shot('2b-confirm-top');
-    const topBefore = await p.evaluate(() => gdMainRec('first').phases.top); await main(); await p.waitForTimeout(1200);
-    log('② 톱 고침', topBefore, '→', await p.evaluate(() => gdMainRec('first').phases.top), '| 지금', await sub()); await main();
-    await p.waitForSelector('.gd-ph6', { timeout: 20000 }); await main();
-    // ③ 캐스팅 2탭 × 2장면
-    await p.waitForSelector('#gd-stg #stage-cv'); await p.waitForTimeout(800);
-    const pts = await p.evaluate(() => { const sh = Det.poses[Det.frame].lm[11]; return [sh[0] - 0.08, sh[1] - 0.13]; });
-    await tap(pts[0], pts[1]); await shot('3-casting'); await p.click('#gd-tap-re'); await p.waitForTimeout(400); await tapDeg(88, -0.08, -0.13);
-    await p.waitForFunction(() => GD.tapPhase === 'p6' && !GD.tapWait, null, { timeout: 8000 }); await p.waitForTimeout(500);
+    ok('처음: 바로 연습 없이 [영상 넣고 시작]', await p.isVisible('#gd-go') && !(await p.locator('#gd-practice').count()));
+    ok('홈 가로 넘침 없음', await over() <= 0); await shot('0-home-first');
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 5000 }), p.click('#gd-go')]);
+    ok('한 번 누르면 파일 고르기', !!chooser);
+    await chooser.setFiles([IN + '/QED_20251022120747045_15753.mp4', IN + '/QED_20251022120747324_06819.mp4']);
+    // ① 넣자마자 분석 → (헷갈릴 때만 질문) → ② 각도
+    await p.waitForFunction(() => GD.step === 3 || GD.sub === 'conf' || GD.sub === 'fail', null, { timeout: 120000, polling: 200 });
+    if (await p.evaluate(() => GD.sub === 'conf')) { await p.waitForTimeout(800); ok('톱 확인 화면 영상이 화면 안', (await fits()).ok, await fits()); await shot('1-conf'); await main(); await p.waitForTimeout(900); if (await p.evaluate(() => GD.sub === 'conf')) await main(); }
+    await p.waitForSelector('#gd-stg #stage-cv'); await p.waitForTimeout(900);
+    ok('각도 화면 영상이 화면 안', (await fits()).ok, await fits()); ok('각도 화면 넘침 없음', await over() <= 0); await shot('2-tap');
+    await tapDeg(88, -0.08, -0.13);
+    await p.waitForFunction(() => GD.tapPhase === 'p6' && !GD.tapWait, null, { timeout: 8000 }); await p.waitForTimeout(600);
     await tapDeg(111, -0.12, 0.12);
-    await p.waitForSelector('#gd-re3', { timeout: 8000 });
-    log('③ 캐스팅', await p.evaluate(() => { const m = gdFO('first').metrics; return [m.tap_top.deg.toFixed(0), m.tap_p6.deg.toFixed(0), m.castLoss.toFixed(0)].join(' / '); }));
-    await shot('3b-casting-result');
-    // 2026-12-22: P6 샤프트가 수평이 아니면 큰 버튼 = 다시 재기, [이대로 다음]으로 넘어갈 수 있음
-    if (await p.isVisible('#gd-p6next')) { log('③ 수평 벗어남 안내:', (await p.textContent('#gd .ai-box.hold')).trim(), '| 큰 버튼:', await p.textContent('#gd-main')); await p.click('#gd-p6next'); } else await main();
-    // ④ 결과 사진 → 숫자 읽기(가짜 Gemini) → 맞아요
+    // 수평이 아니면 다시 재기 안내, 맞으면 바로 사진 단계
+    await p.waitForFunction(() => GD.step === 4 || !!document.querySelector('#gd-p6next'), null, { timeout: 10000 });
+    if (await p.locator('#gd-p6next').count()) await p.click('#gd-p6next');
+    await p.waitForFunction(() => GD.step === 4, null, { timeout: 8000 }); await shot('3-photo');
     await p.setInputFiles('#gd-ball-file', IN + '/ball.jpg');
-    await p.waitForSelector('#gd-fix', { timeout: 30000 }); await shot('4-photo'); await main();
-    // ⑤ 진단(AI 자동)
-    await p.waitForSelector('.gd-lights', { timeout: 60000 }); await shot('5-diagnosis');
-    log('⑤ 진단', await p.evaluate(() => [...document.querySelectorAll('.gd-light')].map(x => x.className.split(' ').pop() + ':' + x.textContent.trim()).join(' | ') + ' · ' + document.querySelector('.gd-one').textContent.trim().replace(/\s+/g, ' ')));
-    await main();
-    // ⑥ 드릴: 세트 수 1→2(저장되는지), 세트 끝 느낌 1탭 → 쉬는 시간 → 바로 시작 → 느낌 → 끝
-    await p.click('#gd-s-up'); log('⑥ 세트 수 저장', await p.evaluate(() => JSON.parse(localStorage.getItem('swn_cfg_v1')).gdSets));
-    await main(); await p.waitForSelector('[data-gdf]'); await p.waitForTimeout(1100); await shot('6-drill');
-    await p.click('[data-gdf="ok"]'); await p.waitForSelector('.gd-ctr.rest'); await shot('6b-drill-rest'); await main();
-    await p.click('[data-gdf="good"]'); await p.waitForSelector('#gd-bn'); await p.click('#gd-b-dn'); await shot('6c-drill-end');
-    log('⑥ 기록', await p.evaluate(() => JSON.stringify(gdMainRec('first').practice)));
-    // 이어서 하기 확인: 닫고 새로고침
-    await p.click('#gd-close'); await p.reload(); await p.waitForTimeout(600);
-    log('이어서 하기 버튼:', await p.textContent('#gd-go')); await p.click('#gd-go'); await p.waitForSelector('#gd-bn'); await main();
-    // ⑦ 마지막 확인: GDR 짝(이름에 시각 없음, 찍힌 시각 2분 안) → 분석 → 2탭 → 사진 → 비교 → 별점·베스트 → 끝내기
-    await main(); await p.setInputFiles('#gd-file', [IN + '/gdr_a.mp4', IN + '/gdr_b.mp4']);
-    await p.waitForFunction(() => GD.step === 7 && GD.sub === 'tap' && document.querySelector('#gd-stg #stage-cv'), null, { timeout: 180000, polling: 300 }); await p.waitForTimeout(800);
-    log('⑦ 짝', await p.evaluate(() => gdRecs('last').map(r => r.source + '/' + r.view + '/' + r.stamp.slice(0, 6) + '/' + r.status).join(' | ')));
-    await tapDeg(90, -0.08, -0.13); await p.waitForFunction(() => GD.tapPhase === 'p6' && !GD.tapWait, null, { timeout: 8000 }); await p.waitForTimeout(500);
-    await tapDeg(102, -0.12, 0.12);
-    await p.waitForFunction(() => GD.sub === 'photo' || !!document.querySelector('#gd .ai-box.hold'), null, { timeout: 8000 });
-    if (await p.evaluate(() => GD.sub !== 'photo')) { log('⑦ 수평 벗어남 안내 뜸'); await p.click('#gd-skip'); await p.waitForFunction(() => GD.sub === 'photo', null, { timeout: 8000 }); }
-    await main(); await p.setInputFiles('#gd-ball-file', IN + '/ball.jpg');
-    await p.waitForSelector('[data-gds]', { timeout: 30000 }); await p.click('[data-gds="4"]'); await p.click('#gd-best'); await p.waitForTimeout(2400); await shot('7-compare');
-    log('⑦ 비교', await p.evaluate(() => JSON.stringify(GD.cmp)), '메모', await p.evaluate(() => JSON.stringify(KY.items.map(k => [k.feel, k.rating, k.symptom]))));
-    await main(); await p.waitForTimeout(600); await shot('8-home-done');
-    log('끝난 뒤', await p.evaluate(() => JSON.stringify({ fin: gdLoad().finished, best: anLive().filter(r => r.best).length, practice: !!gdMainRec('first').practice })));
-    // 기존 화면 회귀: 자세히 보기(목록 → 상세) · 드릴 카드 탭 · 설정 탭
-    await p.click('.vcard'); await p.waitForTimeout(1200); log('기존 상세 화면 열림:', await p.isVisible('#an-detail-view'), '| stage 제자리:', await p.evaluate(() => $('stage').parentNode.id === 'an-detail-view'));
-    await p.click('#tabbar [data-tab="dr"]'); await p.waitForTimeout(300); await p.click('#tabbar [data-tab="st"]'); await p.waitForTimeout(300);
+    // ④ 결과: 숫자 확인 화면 없이 바로
+    await p.waitForSelector('.gd-lights', { timeout: 90000 }); await p.waitForSelector('#gd-vid', { timeout: 10000 });
+    ok('결과 화면에 내 영상 + 한 가지 + 신호등 3개', await p.evaluate(() => !!$('gd-vid') && document.querySelectorAll('.gd-light').length === 3 && !!document.querySelector('.gd-one .key').textContent));
+    ok('결과가 다음 연습의 한 가지로 저장', await p.evaluate(() => !!(gdMainRec('first').advice || {}).key));
+    ok('결과 넘침 없음', await over() <= 0);
+    ok('내리지 않고 영상·한 가지가 보임', await p.evaluate(() => { const a = document.querySelector('.gd-one .key').getBoundingClientRect(), v = $('gd-media').getBoundingClientRect(), f = $('gd-foot').getBoundingClientRect(); return a.bottom <= f.top + 1 && v.bottom <= f.top + 1; })); await shot('4-result');
+    await p.click('[data-gdm="fx"]'); await p.waitForTimeout(2500); ok('고칠 곳 3D 칸', await p.evaluate(() => !!document.querySelector('#gd-media .g3'))); await shot('4b-fix');
+    await p.click('[data-gdm="v"]'); await p.waitForSelector('#gd-vid');
+    // 숫자 고치기 → 다시 결과
+    await p.click('.gd-det summary'); await p.click('#gd-fix'); await p.fill('[data-gdb="carry"]', '125'); await main(); await p.waitForSelector('.gd-lights', { timeout: 60000 });
+    ok('숫자 고친 값 저장', await p.evaluate(() => gdMainRec('first').ball.carry === 125));
+    // 연습: 바로 1세트 진행 → 느낌 1번 → 끝
+    ok('큰 버튼 = 이걸로 연습 시작', /연습 시작/.test(await p.textContent('#gd-main'))); await main();
+    await p.waitForSelector('[data-gdf]'); ok('드릴 설명 화면 없이 바로 세트', await p.evaluate(() => GD.step === 6 && GD.dr.mode === 'run'));
+    ok('연습 화면: 큰 글씨 + 느낌 버튼, 넘침 없음', await p.isVisible('.gd-huge') && await over() <= 0); await shot('5-run');
+    await p.click('[data-gdf="good"]'); await p.waitForSelector('#gd-bn'); await p.click('[data-gds="4"]'); await p.waitForTimeout(300); await shot('6-end');
+    ok('연습 기록 + 스윙 키 메모', await p.evaluate(() => gdMainRec('first').practice.sets === 1 && KY.items.length === 1 && KY.items[0].rating === 4));
+    await p.click('#gd-more'); await p.waitForSelector('[data-gdf]'); ok('한 세트 더 → 2/2', await p.evaluate(() => GD.dr.set === 2 && GD.dr.sets === 2));
+    await p.click('#gd-close'); ok('닫으면 이어서 하기', /이어서/.test(await p.textContent('#gd-go')));
+    await p.click('#gd-go'); await p.waitForSelector('[data-gdf]'); await p.click('[data-gdf="ok"]'); await p.waitForSelector('#gd-bn'); await p.click('#gd-skip'); await p.waitForTimeout(500);
+    ok('끝나면 홈에 [바로 연습]과 지난번 고칠 것', await p.isVisible('#gd-practice') && await p.evaluate(() => $('gd-start').textContent.includes('지난번 고칠 것')));
+    ok('홈 넘침 없음', await over() <= 0); await shot('7-home');
+    // 다음 날처럼: 오늘 상태를 지우고 [바로 연습] → 영상 없이 1번 → 끝 → 영상 정리하기
+    await p.evaluate(() => { localStorage.removeItem('swn_guide_v1'); gdHome(); });
+    await p.click('#gd-practice'); await p.waitForSelector('[data-gdf]');
+    ok('한 번 눌러 바로 1세트', await p.evaluate(() => GD.step === 6 && GD.dr.set === 1 && !!GD.key));
+    await p.click('[data-gdf="bad"]'); await p.waitForSelector('#gd-bn');
+    ok('영상 전에 친 기록도 남음', await p.evaluate(() => (gdLastAdvice().rec.practiceLog || []).length === 1));
+    ok('끝 화면 = 영상 넣고 정리하기', /정리/.test(await p.textContent('#gd-main')));
+    const [ch2] = await Promise.all([p.waitForEvent('filechooser', { timeout: 5000 }), main()]); ok('정리하기 → 파일 고르기', !!ch2);
+    await p.click('#gd-close');
+    // 지난 기록 → 결과 화면(오늘 상태 안 건드림)
+    const before = await p.evaluate(() => localStorage.getItem('swn_guide_v1'));
+    await p.click('#tabbar [data-tab="an"]'); await p.click('.vcard >> nth=0'); await p.waitForSelector('.gd-lights', { timeout: 20000 });
+    ok('지난 기록 = 결과 화면', await p.evaluate(() => $('gd-title').textContent === '지난 결과')); await shot('8-past');
+    ok('지난 결과를 봐도 오늘 상태 그대로', before === await p.evaluate(() => localStorage.getItem('swn_guide_v1')));
+    await p.click('#gd-det'); await p.waitForTimeout(800);
+    ok('자세히 보기 → 기존 상세 화면, stage 제자리', await p.isVisible('#an-detail-view') && await p.evaluate(() => $('stage').parentNode.id === 'an-detail-view'));
+    for (const t of ['dr', 'ky', 'st', 'an']) { await p.click(`#tabbar [data-tab="${t}"]`); await p.waitForTimeout(300); ok(t + ' 탭 넘침 없음', await over() <= 0); }
     await ctx.close();
   }
-  // 시나리오 2(412): 서버 없음 + 뒤에서 찍은 영상 1개 → ③·④ 건너뛰기 안내, ⑤ 측정값 기준, ⑦ 비교 안 함으로 끝
+  // 서버 없음 + 뒤에서 찍은 영상 1개: 각도는 안내, 사진 단계 없이 결과
   {
-    const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+    const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, colorScheme: 'light' });
     await ctx.route('https://cdn.jsdelivr.net/npm/@mediapipe/**', r => r.fulfill({ body: FAKE_MP, contentType: 'text/javascript' }));
     await ctx.addInitScript(fx => { window.__FX = JSON.parse(fx); }, FX);
     const p = await ctx.newPage(); p.on('console', m => { if (m.type() === 'error') errors.push('S2: ' + m.text()); }); p.on('pageerror', e => errors.push('S2 pageerror: ' + e.message));
     await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
-    const main = () => p.click('#gd-main'), txt = () => p.evaluate(() => GD.step + ' ' + document.querySelector('#gd-body .gd-q').textContent.trim());
-    await p.click('#gd-go'); await p.setInputFiles('#gd-file', [IN + '/QED_20251022120747045_15753.mp4']); await p.waitForSelector('#gd-c-club');
-    log('S2 ①', await p.evaluate(() => document.querySelector('.gd-okl').textContent.replace(/\s+/g, ' ').trim())); await main();
-    await p.waitForSelector('.gd-ph6', { timeout: 120000 }); await main();
-    log('S2 ③', await txt()); await p.screenshot({ path: `${OUT}/s2-3-skip_412.png` }); await main();
-    log('S2 ④', await txt()); await main();
-    await p.waitForSelector('.gd-lights'); log('S2 ⑤', await p.evaluate(() => [...document.querySelectorAll('.gd-light')].map(x => x.textContent.trim()).join(' | ') + ' · ' + document.querySelector('.gd-one').textContent.replace(/\s+/g, ' ').trim()));
-    await p.screenshot({ path: `${OUT}/s2-5-diagnosis_412.png` }); await main();
-    if (await p.evaluate(() => GD.step === 6)) { await p.click('#gd-skip'); }
-    log('S2 ⑦', await txt()); await p.click('#gd-skip'); await p.waitForTimeout(500);
-    log('S2 끝', await p.evaluate(() => JSON.stringify({ fin: gdLoad().finished, skip: gdLoad().skip, gdHidden: $('gd').hidden })));
+    const [ch] = await Promise.all([p.waitForEvent('filechooser'), p.click('#gd-go')]); await ch.setFiles([IN + '/QED_20251022120747045_15753.mp4']);
+    await p.waitForFunction(() => GD.step === 3 || GD.sub === 'conf', null, { timeout: 120000 });
+    while (await p.evaluate(() => GD.sub === 'conf')) { await p.waitForTimeout(800); await p.click('#gd-main'); await p.waitForTimeout(800); }
+    await p.waitForSelector('#gd-main'); log('S2 각도', await p.textContent('#gd-body .gd-q')); await p.click('#gd-main');
+    await p.waitForSelector('.gd-lights', { timeout: 30000 }); await p.screenshot({ path: `${OUT}/s2-result_412.png` });
+    await p.click('#gd-end'); await p.waitForTimeout(500);
+    const fin = await p.evaluate(() => gdLoad().finished && $('gd').hidden); log('S2', fin ? '✅' : '❌', '저장만 하고 끝'); if (!fin) errors.push('S2 끝 실패');
     await ctx.close();
   }
   await b.close();
-  log(errors.length ? '콘솔 오류:\n' + errors.join('\n') : '콘솔 오류 없음');
+  log(errors.length ? '문제:\n' + errors.join('\n') : '콘솔 오류·실패 없음');
+  if (errors.length) process.exit(1);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

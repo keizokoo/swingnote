@@ -25,11 +25,10 @@ export const PoseLandmarker = { createFromOptions: async () => ({ detect(){
     await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
     await p.click('#gd-go');
     await p.setInputFiles('#gd-file', [IN + '/QED_20251022120747045_15753.mp4', IN + '/QED_20251022120747324_06819.mp4']);
-    await p.waitForSelector('#gd-c-club');
+    await p.waitForFunction(() => GD.step >= 2);
     const views = () => p.evaluate(() => gdRecs('first').map(r => r.name.slice(-9, -4) + '=' + r.view + (r.viewSet ? '(직접)' : '') + ' 점수' + r.viewScore).join(' | '));
-    console.log(W, '① 불러온 직후', await views(), '|', await p.evaluate(() => $('gd-body').innerText.match(/같은 스윙[^\n]*\n?[^\n]*/)?.[0]));
-    await p.click('#gd-main');
-    await p.waitForFunction(() => GD.step === 2 && ['conf', 'ok', 'fail'].includes(GD.sub), null, { timeout: 120000, polling: 300 });
+    console.log(W, '① 불러온 직후', await views(), '|', await p.evaluate(() => $('gd-anfo') && $('gd-anfo').innerText.replace(/\n/g, ' ')));
+    await p.waitForFunction(() => GD.step === 3 || ['conf', 'fail'].includes(GD.sub), null, { timeout: 120000, polling: 300 });
     console.log(W, '② 분석 뒤', await views());
     await p.evaluate(() => { GD.step = 3; GD.sub = ''; gdRender(); });
     await p.waitForSelector('#gd-not-fo'); await p.waitForTimeout(800);
