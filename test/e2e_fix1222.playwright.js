@@ -88,11 +88,10 @@ const sec = async (name, fn) => { try { await fn(); } catch (e) { fail++; consol
   for (const [w, scheme] of [[360, 'dark'], [412, 'light']]) await sec(`2) 가이드 P6 2탭(${w} ${scheme})`, async () => {
     const { ctx, p } = await open({ w, scheme });
     if (scheme === 'light') { await p.evaluate(() => { localStorage.setItem('swn_theme_v1', 'light'); applyTheme(); }); }
-    await p.click('#gd-go'); await p.setInputFiles('#gd-file', [VIDEO]); await p.waitForSelector('#gd-c-club');
-    if (await p.evaluate(() => gdRecs('first')[0].view !== 'FO')) await p.click('[data-gdv]');
-    await p.click('#gd-main');
-    await p.waitForFunction(() => ['conf', 'ok'].includes(GD.sub) && GD.step === 2, null, { timeout: 90000, polling: 200 });
-    await p.evaluate(() => { GD.confQ = []; GD.sub = 'ok'; gdRender(); }); await p.waitForSelector('.gd-ph6'); await p.click('#gd-main');
+    await p.click('#gd-go'); await p.setInputFiles('#gd-file', [VIDEO]);
+    // 2026-12-27: 넣으면 바로 분석 → 각도. 뒤쪽으로 판정돼도 앞에서 영상으로 잡아 2탭 화면을 확인
+    await p.waitForFunction(() => GD.step === 3 || GD.sub === 'conf', null, { timeout: 90000, polling: 200 });
+    await p.evaluate(() => { gdRecs('first').forEach(r => { r.view = 'FO'; r.viewSet = true; }); GD.step = 3; GD.sub = ''; GD.confQ = []; gdRender(); });
     await p.waitForSelector('#gd-stg #stage-cv'); await p.waitForTimeout(700);
     const tap = async (nx, ny) => { await p.locator('#stage-cv').scrollIntoViewIfNeeded(); const bb = await p.locator('#stage-cv').boundingBox(); await p.mouse.click(bb.x + nx * bb.width, bb.y + ny * bb.height); await p.waitForTimeout(450); };
     await tap(0.5, 0.45); await tap(0.7, 0.3);
@@ -104,19 +103,15 @@ const sec = async (name, fn) => { try { await fn(); } catch (e) { fail++; consol
     await p.click('#gd-fr'); await p.click('#gd-fr'); await p.waitForTimeout(500);
     const moved = await p.evaluate(() => Det.frame);
     await tap(0.5, 0.55); await tap(0.55, 0.85); // 샤프트가 거의 세로(수평 아님, 헤드 아래)
-    await p.waitForSelector('#gd-re3', { timeout: 10000 }); await p.waitForTimeout(400);
+    await p.waitForSelector('#gd-p6next', { timeout: 10000 }); await p.waitForTimeout(400);
     ok(`2) 옮긴 장면이 P6로 저장됨(${w})`, await p.evaluate(m => gdFO('first').phases.p6 === m && gdFO('first').metrics.tap_p6.f === m, moved), { before, moved, p6: await p.evaluate(() => gdFO('first').phases.p6) });
     ok(`2) 수평이 아니면 방향 안내 + 큰 [다시 재기](${w})`, /앞 장면/.test(await p.textContent('#gd-body .ai-box')) && /다시 재기/.test(await p.textContent('#gd-main')));
     ok(`2) 수평 아닌 장면은 P6 확인으로 안 침(${w})`, await p.evaluate(() => !p6Ok(gdFO('first'))));
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/p6-off_${w}_${scheme}.png` });
     await p.click('#gd-main'); await p.waitForSelector('#gd-stg #stage-cv'); await p.waitForTimeout(800);
     await tap(0.5, 0.6); await tap(0.2, 0.6);
-    await p.waitForSelector('#gd-re3', { timeout: 10000 });
-    ok(`2) 수평으로 다시 재면 [다음](${w})`, (await p.textContent('#gd-main')).trim() === '다음' && await p.evaluate(() => p6DegOk(gdFO('first'))));
-    // ⑦에서도 같은 점검 화면
-    await p.evaluate(() => { const r = gdFO('first'); r.metrics.tap_p6 = { deg: 140, grip: [0.5, 0.55], head: [0.52, 0.85], sh: [0.56, 0.3], f: r.phases.p6 }; GD.last = { ids: GD.first.ids.slice(), times: [] }; GD.step = 7; GD.sub = 'tap'; gdRender(); });
-    await p.waitForTimeout(500);
-    ok(`2) ⑦에서도 다시 재기 안내(${w})`, /다시 재기/.test(await p.textContent('#gd-foot')));
+    await p.waitForFunction(() => GD.step >= 4, null, { timeout: 10000 });
+    ok(`2) 수평으로 다시 재면 바로 다음 단계(${w})`, await p.evaluate(() => p6DegOk(gdFO('first'))));
     await ctx.close();
   });
 
@@ -139,7 +134,7 @@ const sec = async (name, fn) => { try { await fn(); } catch (e) { fail++; consol
     ok('4) normAi가 none을 받음', await p.evaluate(() => normAi({ symptom: 'none' }).symptom === 'none'));
     await p.evaluate(() => { $('gd').hidden = false; GD.first = { ids: ['a'] }; GD.step = 5; GD.sub = 'ok'; getRec('a').ai = { at: nowIso(), mock: false, res: { symptom: 'none', cause: ['', '', ''], key: '', drill: '', confidence: 0.4 } }; gdRender(); });
     await p.waitForSelector('.gd-lights');
-    ok('5) 전용 드릴 없음 표시 + [마지막 확인으로]', /전용 드릴은 아직 없어요/.test(await p.textContent('.gd-one')) && /마지막 확인/.test(await p.textContent('#gd-main')), await p.textContent('.gd-one'));
+    ok('5) 전용 드릴 없음 표시 + [이걸로 연습 시작]', /전용 드릴은 아직 없어요/.test(await p.textContent('.gd-one')) && /연습 시작/.test(await p.textContent('#gd-main')), await p.textContent('.gd-one'));
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/diag-left_412.png` });
     await ctx.close();
   });
@@ -211,7 +206,7 @@ const sec = async (name, fn) => { try { await fn(); } catch (e) { fail++; consol
     ok('12) 앱을 열면(24시간 지남 + 바뀜) 한 번 백업', ups(c) === 1, ups(c));
     await c.p.reload(); await c.p.waitForTimeout(900);
     ok('12) 방금 백업했으면 다시 안 함', ups(c) === 1, ups(c));
-    await c.p.evaluate(() => { GD = gdFresh(); GD.step = 7; $('gd').hidden = false; gdFinish(); }); await c.p.waitForTimeout(900);
+    await c.p.evaluate(() => { GD = gdFresh(); GD.step = 5; $('gd').hidden = false; gdFinish(); }); await c.p.waitForTimeout(900);
     ok('12) 가이드를 끝내면 백업', ups(c) === 2, ups(c));
     await c.ctx.close();
     c = await open({ seed, srvFail: true }); await c.p.waitForTimeout(900);
@@ -228,7 +223,8 @@ const sec = async (name, fn) => { try { await fn(); } catch (e) { fail++; consol
     await p.evaluate(s => { localStorage.setItem('swn_theme_v1', s); applyTheme(); }, scheme);
     const wide = [];
     const check = async n => { await p.waitForTimeout(350); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) wide.push(n); if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}_${w}_${scheme}.png` }); };
-    await check('list'); await p.click('.vcard'); await check('detail');
+    await check('list'); await p.click('.vcard'); await p.waitForTimeout(400);
+    if (await p.locator('#gd-det').count()) { await check('past'); await p.click('#gd-det'); } await check('detail');
     for (const t of ['dr', 'ky', 'st']) { await p.click(`#tabbar [data-tab="${t}"]`); await check(t); }
     ok(`화면 ${w} ${scheme}: 가로 넘침 없음`, !wide.length, wide);
     await ctx.close();
