@@ -1,6 +1,6 @@
 // 스윙노트 서비스워커 — 앱 화면은 온라인이면 항상 최신(no-store), 오프라인이면 저장본.
 // MediaPipe(버전 고정 파일)·자세 모델은 한 번 받으면 저장본을 써서 연습장 오프라인에서도 분석 가능.
-const CACHE_NAME = 'swingnote-2026-12-28-b';
+const CACHE_NAME = 'swingnote-2026-12-28-c';
 const FONT_CACHE = 'swingnote-fonts-v1';
 const MP_CACHE = 'swingnote-mediapipe-0.10.14';
 const G3_CACHE = 'swingnote-g3d-20261227a'; // 3D 골퍼 파일(g3d/, 약 2MB): 앱의 G3_V와 같은 번호. 주소에 버전이 붙어 저장본 먼저
